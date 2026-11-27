@@ -1,0 +1,91 @@
+package xyz.daikirai.compat;
+
+import net.minecraft.world.level.block.Block;
+
+/** The 1.8 lowercase block registry names used by NeoRaven algorithms. */
+public final class Blocks {
+    private Blocks() {
+    }
+
+    public static final Block air = net.minecraft.world.level.block.Blocks.AIR;
+    public static final Block anvil = net.minecraft.world.level.block.Blocks.ANVIL;
+    public static final Block barrier = net.minecraft.world.level.block.Blocks.BARRIER;
+    public static final Block bed = net.minecraft.world.level.block.Blocks.BED.pick(net.minecraft.world.item.DyeColor.RED);
+    public static final Block brewing_stand = net.minecraft.world.level.block.Blocks.BREWING_STAND;
+    public static final Block carpet = net.minecraft.world.level.block.Blocks.CARPET.pick(net.minecraft.world.item.DyeColor.WHITE);
+    public static final Block cauldron = net.minecraft.world.level.block.Blocks.CAULDRON;
+    public static final Block chest = net.minecraft.world.level.block.Blocks.CHEST;
+    public static final Block coal_block = net.minecraft.world.level.block.Blocks.COAL_BLOCK;
+    public static final Block coal_ore = net.minecraft.world.level.block.Blocks.COAL_ORE;
+    public static final Block command_block = net.minecraft.world.level.block.Blocks.COMMAND_BLOCK;
+    public static final Block crafting_table = net.minecraft.world.level.block.Blocks.CRAFTING_TABLE;
+    public static final Block diamond_block = net.minecraft.world.level.block.Blocks.DIAMOND_BLOCK;
+    public static final Block diamond_ore = net.minecraft.world.level.block.Blocks.DIAMOND_ORE;
+    public static final Block dispenser = net.minecraft.world.level.block.Blocks.DISPENSER;
+    public static final Block double_plant = net.minecraft.world.level.block.Blocks.TALL_GRASS;
+    public static final Block double_stone_slab = net.minecraft.world.level.block.Blocks.SMOOTH_STONE_SLAB;
+    public static final Block double_stone_slab2 = net.minecraft.world.level.block.Blocks.RED_SANDSTONE_SLAB;
+    public static final Block dropper = net.minecraft.world.level.block.Blocks.DROPPER;
+    public static final Block emerald_block = net.minecraft.world.level.block.Blocks.EMERALD_BLOCK;
+    public static final Block emerald_ore = net.minecraft.world.level.block.Blocks.EMERALD_ORE;
+    public static final Block enchanting_table = net.minecraft.world.level.block.Blocks.ENCHANTING_TABLE;
+    public static final Block end_portal_frame = net.minecraft.world.level.block.Blocks.END_PORTAL_FRAME;
+    public static final Block end_stone = net.minecraft.world.level.block.Blocks.END_STONE;
+    public static final Block ender_chest = net.minecraft.world.level.block.Blocks.ENDER_CHEST;
+    public static final Block fire = net.minecraft.world.level.block.Blocks.FIRE;
+    public static final Block flower_pot = net.minecraft.world.level.block.Blocks.FLOWER_POT;
+    public static final Block flowing_lava = net.minecraft.world.level.block.Blocks.LAVA;
+    public static final Block flowing_water = net.minecraft.world.level.block.Blocks.WATER;
+    public static final Block furnace = net.minecraft.world.level.block.Blocks.FURNACE;
+    public static final Block glass = net.minecraft.world.level.block.Blocks.GLASS;
+    public static final Block gold_block = net.minecraft.world.level.block.Blocks.GOLD_BLOCK;
+    public static final Block gold_ore = net.minecraft.world.level.block.Blocks.GOLD_ORE;
+    public static final Block grass = net.minecraft.world.level.block.Blocks.SHORT_GRASS;
+    public static final Block gravel = net.minecraft.world.level.block.Blocks.GRAVEL;
+    public static final Block hardened_clay = net.minecraft.world.level.block.Blocks.TERRACOTTA;
+    public static final Block hay_block = net.minecraft.world.level.block.Blocks.HAY_BLOCK;
+    public static final Block hopper = net.minecraft.world.level.block.Blocks.HOPPER;
+    public static final Block ice = net.minecraft.world.level.block.Blocks.ICE;
+    public static final Block iron_bars = net.minecraft.world.level.block.Blocks.IRON_BARS;
+    public static final Block iron_block = net.minecraft.world.level.block.Blocks.IRON_BLOCK;
+    public static final Block iron_door = net.minecraft.world.level.block.Blocks.IRON_DOOR;
+    public static final Block iron_ore = net.minecraft.world.level.block.Blocks.IRON_ORE;
+    public static final Block ladder = net.minecraft.world.level.block.Blocks.LADDER;
+    public static final Block lapis_block = net.minecraft.world.level.block.Blocks.LAPIS_BLOCK;
+    public static final Block lapis_ore = net.minecraft.world.level.block.Blocks.LAPIS_ORE;
+    public static final Block lava = net.minecraft.world.level.block.Blocks.LAVA;
+    public static final Block leaves = net.minecraft.world.level.block.Blocks.OAK_LEAVES;
+    public static final Block lever = net.minecraft.world.level.block.Blocks.LEVER;
+    public static final Block log = net.minecraft.world.level.block.Blocks.OAK_LOG;
+    public static final Block log2 = net.minecraft.world.level.block.Blocks.DARK_OAK_LOG;
+    public static final Block mob_spawner = net.minecraft.world.level.block.Blocks.SPAWNER;
+    public static final Block noteblock = net.minecraft.world.level.block.Blocks.NOTE_BLOCK;
+    public static final Block oak_fence = net.minecraft.world.level.block.Blocks.OAK_FENCE;
+    public static final Block obsidian = net.minecraft.world.level.block.Blocks.OBSIDIAN;
+    public static final Block planks = net.minecraft.world.level.block.Blocks.OAK_PLANKS;
+    public static final Block pumpkin = net.minecraft.world.level.block.Blocks.PUMPKIN;
+    public static final Block quartz_block = net.minecraft.world.level.block.Blocks.QUARTZ_BLOCK;
+    public static final Block redstone_block = net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK;
+    public static final Block redstone_ore = net.minecraft.world.level.block.Blocks.REDSTONE_ORE;
+    public static final Block sand = net.minecraft.world.level.block.Blocks.SAND;
+    public static final Block skull = net.minecraft.world.level.block.Blocks.SKELETON_SKULL;
+    public static final Block snow_layer = net.minecraft.world.level.block.Blocks.SNOW;
+    public static final Block soul_sand = net.minecraft.world.level.block.Blocks.SOUL_SAND;
+    public static final Block stained_glass = net.minecraft.world.level.block.Blocks.STAINED_GLASS.pick(net.minecraft.world.item.DyeColor.WHITE);
+    public static final Block stained_glass_pane = net.minecraft.world.level.block.Blocks.STAINED_GLASS_PANE.pick(net.minecraft.world.item.DyeColor.WHITE);
+    public static final Block stained_hardened_clay = net.minecraft.world.level.block.Blocks.DYED_TERRACOTTA.pick(net.minecraft.world.item.DyeColor.WHITE);
+    public static final Block standing_sign = net.minecraft.world.level.block.Blocks.OAK_SIGN;
+    public static final Block stone = net.minecraft.world.level.block.Blocks.STONE;
+    public static final Block stone_slab = net.minecraft.world.level.block.Blocks.STONE_SLAB;
+    public static final Block stone_slab2 = net.minecraft.world.level.block.Blocks.RED_SANDSTONE_SLAB;
+    public static final Block tnt = net.minecraft.world.level.block.Blocks.TNT;
+    public static final Block tripwire = net.minecraft.world.level.block.Blocks.TRIPWIRE;
+    public static final Block tripwire_hook = net.minecraft.world.level.block.Blocks.TRIPWIRE_HOOK;
+    public static final Block vine = net.minecraft.world.level.block.Blocks.VINE;
+    public static final Block wall_sign = net.minecraft.world.level.block.Blocks.OAK_WALL_SIGN;
+    public static final Block water = net.minecraft.world.level.block.Blocks.WATER;
+    public static final Block waterlily = net.minecraft.world.level.block.Blocks.LILY_PAD;
+    public static final Block web = net.minecraft.world.level.block.Blocks.COBWEB;
+    public static final Block wooden_slab = net.minecraft.world.level.block.Blocks.OAK_SLAB;
+    public static final Block wool = net.minecraft.world.level.block.Blocks.WOOL.pick(net.minecraft.world.item.DyeColor.WHITE);
+}

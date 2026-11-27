@@ -1,0 +1,46 @@
+# Gradle
+.gradle/
+build/
+out/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Loom / Minecraft run directories
+run/
+runs/
+run-*/
+loom-cache/
+.loom/
+tmp/
+.vim/
+.omp/
+
+# Built jars (bundled libraries in libs/ are dependencies and stay)
+*.jar
+!libs/*.jar
+!gradle/wrapper/gradle-wrapper.jar
+
+# IDE
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+.settings/
+.project
+.classpath
+
+# Java
+*.class
+*.hprof
+hs_err_pid*
+replay_pid*
+
+# Logs and crash dumps
+logs/
+*.log
+crash-*.txt
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,144 @@
+package xyz.daikirai.gui;
+
+import xyz.daikirai.compat.LegacyText;
+
+import net.minecraft.client.Minecraft;
+
+import xyz.daikirai.module.HudModule;
+import xyz.daikirai.module.SettingsModule;
+import xyz.daikirai.util.RenderUtils;
+import xyz.daikirai.util.Theme;
+import net.minecraft.client.gui.Font;
+import xyz.daikirai.compat.GuiButton;
+import xyz.daikirai.compat.gl.LegacyGL;
+import xyz.daikirai.compat.GuiButtonExt;
+
+public class HudPositionEditor extends HudEditor {
+    private static final String HELP = "Edit the HUD position by dragging.";
+
+    private final String[] example = new String[]{"This is an", "example", "HUD"};
+    private int x = 5;
+    private int y = 70;
+    private int left;
+    private int top;
+    private int right;
+    private int bottom;
+    private boolean dragging;
+    private int dragStartX;
+    private int dragStartY;
+    private int dragFromX;
+    private int dragFromY;
+    private GuiButtonExt resetButton;
+    private GuiButtonExt alignButton;
+
+    @Override
+    protected void mouseReleased(int mx, int my, int button) {
+        super.mouseReleased(mx, my, button);
+        if (button == 0) {
+            this.dragging = false;
+        }
+    }
+
+    @Override
+    protected void mouseClickMove(int mx, int my, int button, long time) {
+        super.mouseClickMove(mx, my, button, time);
+        if (HudModule.alignRight.isToggled()) {
+            mx += 50;
+        }
+        if (button != 0) {
+            return;
+        }
+        if (this.dragging) {
+            this.x = this.dragFromX + (mx - this.dragStartX);
+            this.y = this.dragFromY + (my - this.dragStartY);
+        } else if (mx > this.left && mx < this.right && my > this.top && my < this.bottom) {
+            this.dragging = true;
+            this.dragStartX = mx;
+            this.dragStartY = my;
+            this.dragFromX = this.x;
+            this.dragFromY = this.y;
+        }
+    }
+
+    @Override
+    public void initGui() {
+        super.initGui();
+        this.resetButton = new GuiButtonExt(1, this.width - 90, this.height - 25, 85, 20, "Reset position");
+        this.buttonList.add(this.resetButton);
+        this.alignButton = new GuiButtonExt(2, this.width - 90, this.height - 47, 85, 20, "Align: " + (HudModule.alignRight.isToggled() ? "Right" : "Left"));
+        this.buttonList.add(this.alignButton);
+        this.x = HudModule.posX;
+        this.y = HudModule.posY;
+        this.initPos(this.x, this.y);
+    }
+
+    @Override
+    public void drawScreen(int mx, int my, float p) {
+        super.drawScreen(mx, my, p);
+        this.drawExample(this.example);
+        this.left = this.x;
+        this.top = this.y;
+        HudModule.posX = this.left;
+        HudModule.posY = this.top;
+        int tx = RenderUtils.scaledWidth / 2 - 84;
+        int ty = RenderUtils.scaledHeight / 2 - 20;
+        InfoHudEditor.rainbowText(HELP, '-', tx, ty, 2L, 0L, true, this.mc.font);
+    }
+
+    @Override
+    public void actionPerformed(GuiButton b) {
+        if (b == this.resetButton) {
+            if (HudModule.alignRight.isToggled()) {
+                this.x = HudModule.posX = this.width - 5;
+            } else {
+                HudModule.posX = 5;
+                this.x = 5;
+            }
+            HudModule.posY = 70;
+            this.y = 70;
+        } else if (b == this.alignButton) {
+            HudModule.alignRight.toggle();
+            this.alignButton.displayString = "Align: " + (HudModule.alignRight.isToggled() ? "Right" : "Left");
+        }
+    }
+
+    @Override
+    public void onGuiClosed() {
+        this.closed(HudModule.posX, HudModule.posY);
+    }
+
+    private void drawExample(String[] lines) {
+        Font fr = this.mc.font;
+        float sc = (float) HudModule.scale.getInput();
+        int lh = Math.round((float) (9 + 2) * sc);
+        int w = 0;
+        for (String s : lines) {
+            int n = Math.round((float) xyz.daikirai.compat.LegacyText.getStringWidth(Minecraft.getInstance().font, s) * sc);
+            if (n <= w) continue;
+            w = n;
+        }
+        this.right = this.left + w;
+        this.bottom = this.top + lh * lines.length;
+        float fx = (float) this.left / sc;
+        float fy = (float) this.top / sc;
+        LegacyGL.pushMatrix();
+        if (sc != 1.0f) {
+            LegacyGL.scale(sc, sc, 1.0f);
+        }
+        float ly = fy;
+        float offset = 0.0f;
+        for (String s : lines) {
+            float lx = fx;
+            if (HudModule.alignRight.isToggled()) {
+                lx -= (float) xyz.daikirai.compat.LegacyText.getStringWidth(Minecraft.getInstance().font, s);
+            }
+            int rgb = HudModule.theme.getRGB(offset);
+            offset = HudModule.theme == Theme.RAINBOW ? (float) ((double) offset - 240.0 * SettingsModule.themeOffset.getInput())
+                    : (float) ((double) offset - SettingsModule.themeOffset.getInput());
+            xyz.daikirai.compat.LegacyText.drawString(Minecraft.getInstance().font, s, lx, ly, rgb, true);
+            RenderUtils.resetColor();
+            ly += (float) (9 + 2);
+        }
+        LegacyGL.popMatrix();
+    }
+}
