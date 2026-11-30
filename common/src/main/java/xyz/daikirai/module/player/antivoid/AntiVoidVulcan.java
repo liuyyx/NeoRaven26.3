@@ -9,6 +9,10 @@ import xyz.daikirai.util.MoveUtils;
 import xyz.daikirai.util.PlayerUtils;
 import net.minecraft.world.level.block.AirBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.EntityCollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
@@ -119,37 +123,35 @@ public final class AntiVoidVulcan extends AntiVoidMode {
     // ------------------------------------------------------------------ //
 
     /**
-     * Called from {@code MixinBlock} for every block whose collision list is built for the local
-     * player. Returns {@code true} when the vanilla handling must be skipped because the void-floor
-     * slab was added.
+     * Called from {@code MixinBlock} for every block whose collision shape is built for the local
+     * player. Returns the replacement void-floor shape, or {@code null} to keep vanilla.
      */
-    public static boolean mixinCollision(BlockState state, BlockPos pos, AxisAlignedBB mask, List<AxisAlignedBB> list) {
+    public static VoxelShape mixinCollision(BlockState state, BlockPos pos, CollisionContext context) {
         AntiVoidVulcan mode = instance;
-        if (mode == null) {
-            return false;
+        if (mode == null || !(context instanceof EntityCollisionContext entityContext)
+                || entityContext.getEntity() != net.minecraft.client.Minecraft.getInstance().player) {
+            return null;
         }
-        return mode.onBlock(state, pos, mask, list);
+        return mode.onBlock(state, pos);
     }
 
-    private boolean onBlock(BlockState state, BlockPos pos, AxisAlignedBB mask, List<AxisAlignedBB> list) {
+    private VoxelShape onBlock(BlockState state, BlockPos pos) {
         if (!this.module.isEnabled() || this.module.activeIndex() != AntiVoidModule.VULCAN || mc.player == null) {
-            return false;
+            return null;
         }
-        boolean air = state.getBlock() instanceof AirBlock;
-        if (air) {
+        if (state.getBlock() instanceof AirBlock) {
             if (this.voidFalling && !mc.player.isShiftKeyDown() && pos.getY() < mc.player.getY()) {
                 AxisAlignedBB box = new AxisAlignedBB(-15.0, -1.0, -15.0, 15.0, 1.0, 15.0)
                         .offset(pos.getX(), pos.getY(), pos.getZ());
-                if (mask.intersectsWith(box)) {
-                    list.add(box);
+                if (AxisAlignedBB.from(mc.player.getBoundingBox()).intersectsWith(box)) {
+                    return Shapes.create(box.toAABB());
                 }
-                return true;
             }
-            return false;
+            return null;
         }
         if (this.voidFalling && !mc.player.horizontalCollision) {
             this.voidFalling = false;
         }
-        return false;
+        return null;
     }
 }

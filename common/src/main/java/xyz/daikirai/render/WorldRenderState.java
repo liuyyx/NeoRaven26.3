@@ -11,11 +11,14 @@ import xyz.daikirai.gui.onyx.render.Shader;
 
 /** Raw GL changes stay inside this scope to preserve Minecraft's cached state. */
 public final class WorldRenderState implements AutoCloseable {
-    private final int active = GL11.glGetInteger(0x84E0);
-    private final int program = OpenGlHelper.shadersSupported ? GL11.glGetInteger(0x8B8D) : 0;
-    private final int matrix = GL11.glGetInteger(GL11.GL_MATRIX_MODE);
+    private int active;
+    private int program;
+    private int matrix;
 
     public WorldRenderState(boolean throughWalls) {
+        active = GL11.glGetInteger(0x84E0);
+        program = GL11.glGetInteger(0x8B8D);
+        matrix = GL11.glGetInteger(GL11.GL_MATRIX_MODE);
         GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);
         GL11.glMatrixMode(GL11.GL_MODELVIEW);
         GL11.glPushMatrix();
@@ -54,7 +57,10 @@ public final class WorldRenderState implements AutoCloseable {
                 entity.zOld + (entity.getZ() - entity.zOld) * partial);
     }
 
-    public static Vec3 camera(float partial) { return position(Minecraft.getInstance().getCameraEntity(), partial); }
+    public static Vec3 camera(float partial) {
+        var camera = Minecraft.getInstance().gameRenderer.mainCamera();
+        return camera == null ? position(Minecraft.getInstance().getCameraEntity(), partial) : camera.position();
+    }
 
     public static void color(int rgb, double opacity) {
         GL11.glColor4d((rgb >> 16 & 255) / 255.0, (rgb >> 8 & 255) / 255.0, (rgb & 255) / 255.0, Math.max(0, Math.min(1, opacity)));

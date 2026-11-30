@@ -258,10 +258,18 @@ public class Module {
     }
 
     public void toggle() {
-        if (this.isEnabled()) {
-            this.disable();
-        } else {
+        boolean enabling = !this.isEnabled();
+        if (enabling) {
             this.enable();
+        } else {
+            this.disable();
+        }
+        if (SettingsModule.sendMessageOnEnable != null
+                && SettingsModule.sendMessageOnEnable.isToggled()
+                && this.isEnabled() == enabling
+                && xyz.daikirai.client.Chat.inWorld()) {
+            xyz.daikirai.client.Chat.print((enabling ? "&aEnabled " : "&cDisabled ")
+                    + "&f" + getDisplayName());
         }
     }
 

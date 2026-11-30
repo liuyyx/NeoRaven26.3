@@ -51,6 +51,7 @@ public final class NeoRaven {
 
     private static boolean initialized;
     private static boolean postInitPending;
+    private static boolean modulesReady;
     private static boolean firstTick = true;
 
     private NeoRaven() {
@@ -65,30 +66,42 @@ public final class NeoRaven {
 
         FirstRun.capture();
         EVENT_BUS.register(new FirstRun());
-        ModuleManager.init();
         ScriptReflection.init();
         ScriptEvents.bind(ScriptDelegated.class);
-        ClickGui.instance = new ClickGui();
-        ClientConfig.load();
         AccountManager.instance().load();
         EVENT_BUS.register(INSTANCE);
         EVENT_BUS.register(new RenderDispatcher());
         EVENT_BUS.register(new Keystrokes());
         Keystrokes.instance = new Keystrokes();
         Keystrokes.load();
+        postInitPending = true;
         LOGGER.info("NeoRaven loaded");
     }
 
     public static void onGameLoadFinished() {
         postInitPending = true;
-        postInit();
     }
 
+    /**
+     * Builds the module list and loads the config on the first client tick.
+     *
+     * <p>Module constructors create Onyx HUDs and shaders, which needs a current GL context.
+     * {@link #init()} runs from the Minecraft constructor and has none yet, so everything that
+     * touches the renderer waits for the tick loop; the first tick is also after the loader has
+     * finished and the window exists.</p>
+     */
     private static void postInit() {
         if (!postInitPending || mc == null || mc.gameDirectory == null) {
             return;
         }
         postInitPending = false;
+        if (modulesReady) {
+            return;
+        }
+        modulesReady = true;
+        ModuleManager.init();
+        ClickGui.instance = new ClickGui();
+        ClientConfig.load();
     }
 
     private boolean pollBind(Module module) {

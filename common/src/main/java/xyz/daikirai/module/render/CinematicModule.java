@@ -93,8 +93,7 @@ public final class CinematicModule extends Module {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public void render(RenderWorldLastEvent event) {
-        if (mc.player == null || !OpenGlHelper.isFramebufferEnabled()
-                || !org.lwjgl.opengl.GL.getCapabilities().OpenGL20 || false
+        if (mc.player == null || !OpenGlHelper.shadersSupported
                 || glGetInteger(0x8CA6) != xyz.daikirai.compat.LegacyFramebuffer.main(mc).framebufferObject) return;
         int oldProgram = glGetInteger(0x8B8D);
         int oldUnit = glGetInteger(GL13.GL_ACTIVE_TEXTURE);

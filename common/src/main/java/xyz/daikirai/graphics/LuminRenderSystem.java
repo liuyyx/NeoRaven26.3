@@ -5,12 +5,17 @@ import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.GpuFormat;
+import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
+import com.mojang.renderpearl.api.pipeline.IndexType;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.api.textures.AddressMode;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
+import net.minecraft.client.renderer.DynamicGpuDataStorage;
+import net.minecraft.client.renderer.DynamicGpuDataStorageMapped;
 import net.minecraft.client.renderer.Projection;
 import net.minecraft.client.renderer.ProjectionMatrixBuffer;
 import net.minecraft.client.renderer.rendertype.TextureTransform;
@@ -24,14 +29,20 @@ import org.joml.Vector4fc;
 import net.minecraft.client.Minecraft;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.OptionalDouble;
 
 /** RenderPearl bridge for the original NeoRaven UI and world-space primitives. */
 public final class LuminRenderSystem {
     public static final Projection guiOrthoProjection = new Projection();
     private static final ProjectionMatrixBuffer GUI_PROJECTION = new ProjectionMatrixBuffer("neoraven-gui");
-    private static final List<LuminRenderTarget> TARGETS = new ArrayList<>();
+    private static final List<LuminRenderTarget> TARGETS = new ArrayList<LuminRenderTarget>();
+
+    /** The backend never changes after device creation; cache the check for the UI upload paths. */
+    public static final boolean IS_VULKAN_BACKEND =
+            "Vulkan".equals(RenderSystem.getDevice().getDeviceInfo().backendName());
 
     private static LuminRenderTarget activeTarget;
     private static long renderFrameId;
@@ -107,6 +118,57 @@ public final class LuminRenderSystem {
                 new Vector3f(), TextureTransform.DEFAULT_TEXTURING.createMatrix());
     }
 
+    public static QuadRenderingInfo prepareQuadRendering(int vertexCount) {
+        return prepareQuadRendering(vertexCount, true);
+    }
+
+    public static QuadRenderingInfo prepareQuadRendering(int vertexCount, boolean applyProjection) {
+        if (applyProjection) {
+            applyOrthoProjection();
+        }
+        GpuTextureView colorView = resolveColorView();
+        GpuTextureView depthView = resolveDepthView();
+        if (colorView == null) {
+            return null;
+        }
+        int indexCount = vertexCount / 4 * 6;
+        GpuBuffer indexBuffer = getQuadIndexBuffer(indexCount);
+        GpuBufferSlice uniforms = writeDefaultGuiTransform();
+        return new QuadRenderingInfo(colorView, depthView, getQuadIndexType(), indexBuffer,
+                indexCount, uniforms);
+    }
+
+    public static GpuBuffer getQuadIndexBuffer(int indexCount) {
+        RenderSystem.AutoStorageIndexBuffer indices =
+                RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
+        return indices.getBuffer(indexCount);
+    }
+
+    public static IndexType getQuadIndexType() {
+        RenderSystem.AutoStorageIndexBuffer indices =
+                RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
+        return indices.type();
+    }
+
+    private static final Map<String, DynamicGpuDataStorage<DynamicGpuDataStorage.DynamicGpuData>> UNIFORMS =
+            new HashMap<String, DynamicGpuDataStorage<DynamicGpuDataStorage.DynamicGpuData>>();
+
+    @SuppressWarnings("unchecked")
+    public static <T extends DynamicGpuDataStorage.DynamicGpuData> GpuBufferSlice writeDynamicUniform(
+            String key, String label, int uniformSize, int initialCapacity, T uniform) {
+        DynamicGpuDataStorage<T> storage = (DynamicGpuDataStorage<T>) UNIFORMS.computeIfAbsent(key,
+                ignored -> (DynamicGpuDataStorage<DynamicGpuDataStorage.DynamicGpuData>)
+                        (DynamicGpuDataStorage<?>) new DynamicGpuDataStorageMapped<T>(label, uniformSize,
+                                com.mojang.renderpearl.api.buffers.GpuBuffer.USAGE_UNIFORM, initialCapacity));
+        return storage.writeData(uniform);
+    }
+
+    public static void endDynamicUniformFrame() {
+        for (DynamicGpuDataStorage<DynamicGpuDataStorage.DynamicGpuData> storage : UNIFORMS.values()) {
+            storage.endFrame();
+        }
+    }
+
     public static ScissorRect toFramebufferScissor(float x, float y, float width, float height) {
         int framebufferHeight = Minecraft.getInstance().getWindow().getHeight();
         double scale = getGuiScale();
@@ -140,6 +202,11 @@ public final class LuminRenderSystem {
     }
 
     public record ScissorRect(int x, int y, int width, int height) {
+    }
+
+    public record QuadRenderingInfo(GpuTextureView colorView, GpuTextureView depthView,
+                                    IndexType indexType, GpuBuffer indexBuffer, int indexCount,
+                                    GpuBufferSlice dynamicUniforms) {
     }
 
     public static final class LuminRenderTarget implements AutoCloseable {

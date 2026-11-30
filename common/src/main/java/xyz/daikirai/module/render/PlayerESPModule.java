@@ -117,6 +117,10 @@ public class PlayerESPModule extends Module {
         }
         if (type != Type.None && !isShader()) {
             Render3D.entityBox(e, type.mode, n, pt);
+        } else if (type != Type.None && !EspShaders.valid(EspShaders.outline())) {
+            // The outline/glow modes are legacy shader passes. Vulkan has no GL shader context;
+            // keep the module visible with a shaded box instead of silently drawing nothing.
+            Render3D.entityBox(e, 2, n, pt);
         }
     }
 

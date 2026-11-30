@@ -100,7 +100,7 @@ public final class Blur {
     }
 
     public static boolean ready() {
-        return prepared && textureB != -1;
+        return xyz.daikirai.graphics.shaders.BlurShader.available() || (prepared && textureB != -1);
     }
 
     public static int texture() {
@@ -125,6 +125,13 @@ public final class Blur {
      * @param rounds blur rounds, each consisting of a horizontal and a vertical box pass
      */
     public static void prepare(int rounds, int divisor) {
+        if (!OpenGlHelper.isOpenGlBackend()) {
+            // The RenderPearl path is drawn per glass surface by BlurShader; there is no
+            // reusable legacy FBO texture to prepare for it.
+            prepared = xyz.daikirai.graphics.shaders.BlurShader.available();
+            preparedAt = System.nanoTime();
+            return;
+        }
         if (!available || !OpenGlHelper.isFramebufferEnabled()) {
             prepared = false;
             return;

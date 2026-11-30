@@ -195,6 +195,7 @@ public final class ModuleManager {
             case "Teleport": return new xyz.daikirai.module.movement.TeleportModule(key);
             case "45 Jump": return new xyz.daikirai.module.movement.Jump45Module(key);
             case "Dolphin": return new xyz.daikirai.module.movement.DolphinModule(key);
+            case "Chat Bypass": return new xyz.daikirai.module.other.ChatBypassModule(key);
             case "Hit Particles": return new xyz.daikirai.module.other.HitParticlesModule(key);
             case "Duels Stats": return new xyz.daikirai.module.minigames.DuelsStatsModule(key);
             case "Bridge Info": return new xyz.daikirai.module.minigames.BridgeInfoModule(key);

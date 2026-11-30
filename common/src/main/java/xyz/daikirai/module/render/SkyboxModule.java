@@ -8,10 +8,11 @@ import xyz.daikirai.module.setting.SliderSetting;
  *
  * <p>Onyx replaced the vanilla sky with one full-screen shader pass ({@code onyx_sky}) that paints
  * a noise field as a direction function: three presets (drifting clouds, a thunderstorm with
- * procedurally placed lightning bolts, and a pulsar with a star field), a fixed base colour, and
- * an optional quarter-resolution render that is upscaled afterwards. The renderer lives in
+ * procedurally placed lightning bolts, and a pulsar with a star field), and a fixed base colour.
+ * The renderer lives in
  * {@code xyz.daikirai.render.SkyboxRenderer}, which is called from the head of
- * {@code LevelRenderer.renderSky} and cancels the vanilla sky when it draws.</p>
+ * {@code SkyRenderer.render}. Its primary RenderPearl pass replaces the vanilla sky and suppresses
+ * the vanilla cloud renderer; the old GL dome is only a fallback.</p>
  *
  * <p>Settings that only matter for one preset are kept visible for all of them, unlike Onyx's
  * conditional rows: this client's settings page has no per-setting visibility.</p>

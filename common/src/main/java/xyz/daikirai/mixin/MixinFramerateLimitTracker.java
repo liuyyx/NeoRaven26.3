@@ -14,11 +14,20 @@ abstract class MixinFramerateLimitTracker {
     @Inject(method = "getFramerateLimit", at = @At("RETURN"), cancellable = true)
     private void neoraven$limitAnimatedMenu(CallbackInfoReturnable<Integer> result) {
         Minecraft mc = NeoRaven.mc;
-        if (mc != null && mc.gui.screen() instanceof AnimatedMenu) {
-            int limit = result.getReturnValueI();
-            if (limit > AnimatedMenu.MAX_FPS) {
-                result.setReturnValue(AnimatedMenu.MAX_FPS);
-            }
+        if (mc == null) {
+            return;
         }
+        if (!xyz.daikirai.compat.LegacyRender.isVisible()) {
+            result.setReturnValue(20);
+            return;
+        }
+        int limit = result.getReturnValueI();
+        if (mc.level == null || mc.gui.screen() != null) {
+            limit = Math.min(limit, 120);
+        }
+        if (mc.gui.screen() instanceof AnimatedMenu) {
+            limit = Math.min(limit, AnimatedMenu.MAX_FPS);
+        }
+        result.setReturnValue(limit);
     }
 }

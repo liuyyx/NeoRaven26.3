@@ -303,7 +303,7 @@ public final class Velocity2Module extends Module {
         }
         boolean holdingS = disableWhileHoldingS.isToggled() && mc.options.keyDown.isDown();
         boolean modify = modifyVelocity.isToggled() && !holdingS && (!requireMoving.isToggled() || PlayerUtils.isMoving())
-                && hasTarget();
+                && hasTarget() && Math.random() * 100.0 < chance.getInput();
         if (modify && horizontal.getInput() == 0.0 && vertical.getInput() == 0.0) {
             // Upstream cancels the packet outright when both axes are set to zero.
             return false;

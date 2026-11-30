@@ -1,5 +1,6 @@
 package xyz.daikirai.mixin;
 
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.PlayerTabOverlay;
 import net.minecraft.world.scores.Objective;
 import net.minecraft.world.scores.Scoreboard;
@@ -27,9 +28,9 @@ public class MixinGuiPlayerTabOverlay implements TabListData {
         return footer;
     }
 
-    @Inject(method = "renderPlayerlist", at = @At("HEAD"), cancellable = true)
-    private void onyx$replacePlayerList(int width, Scoreboard scoreboard, Objective objective,
-                                      CallbackInfo ci) {
+    @Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
+    private void onyx$replacePlayerList(GuiGraphicsExtractor graphics, int width, Scoreboard scoreboard,
+                                        Objective objective, CallbackInfo ci) {
         if (WatermarkModule.replacesTablist()) {
             ci.cancel();
         }

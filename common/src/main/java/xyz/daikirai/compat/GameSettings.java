@@ -173,6 +173,12 @@ public final class GameSettings {
         return option.getEnumString();
     }
 
+    /** Localized 26.3 caption; the enum strings are legacy 1.8 keys. */
+    public String getOptionLabel(Options option) {
+        OptionInstance instance = option.instance(this);
+        return instance == null ? option.getEnumString() : instance.toString();
+    }
+
     public float getSoundLevel(SoundSource source) {
         return delegate == null ? 0.0F : delegate.getSoundSourceVolume(source);
     }

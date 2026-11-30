@@ -67,6 +67,11 @@ public final class GuiFont {
         System.err.println("[onyx] GUI font fell back to Minecraft's bitmap font: " + error);
     }
 
+    /** The face used for the current weight, or the bold face when {@code bold}. */
+    public static TtfFont fontFor(boolean bold) {
+        return font(CustomGuiModule.mediumFont() ? (bold ? 3 : 1) : (bold ? 2 : 0));
+    }
+
     private static TtfFont font(int index) {
         if (FONTS[index] == null) {
             String[] weights = {"regular", "medium", "semibold", "bold"};

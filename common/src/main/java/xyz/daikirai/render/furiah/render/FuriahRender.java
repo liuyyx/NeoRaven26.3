@@ -18,6 +18,11 @@ public final class FuriahRender {
     private final Minecraft mc = Minecraft.getInstance();
 
     public void draw(Camera camera, int color, boolean throughWalls, Runnable draw) {
+        // The effect renderer records through fixed-function OpenGL. Vulkan has no GL context, and
+        // a raw GL call aborts the JVM before Java can catch it.
+        if (!OpenGlHelper.shadersSupported) {
+            return;
+        }
         state.save();
         GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);
         try (ThemeTint.Scope tint = ThemeTint.use(color)) {

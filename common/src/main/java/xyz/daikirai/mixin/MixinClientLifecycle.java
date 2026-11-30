@@ -12,6 +12,7 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import xyz.daikirai.NeoRaven;
 import xyz.daikirai.client.WindowTitle;
+import xyz.daikirai.hook.Hooks;
 import xyz.daikirai.compat.TickEvent;
 import xyz.daikirai.compat.WorldEvent;
 
@@ -22,6 +23,11 @@ abstract class MixinClientLifecycle {
     @Inject(method = "onGameLoadFinished", at = @At("TAIL"))
     private void neoraven$onGameLoadFinished(GameLoadCookie cookie, CallbackInfo ci) {
         NeoRaven.onGameLoadFinished();
+    }
+
+    @Inject(method = "pick", at = @At("RETURN"))
+    private void neoraven$mouseOver(float partialTicks, CallbackInfo ci) {
+        Hooks.getMouseOver();
     }
 
     @Inject(method = "tick", at = @At("HEAD"))

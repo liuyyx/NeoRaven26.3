@@ -16,16 +16,11 @@ import net.minecraft.world.item.ItemStack;
 import xyz.daikirai.compat.MouseEvent;
 import xyz.daikirai.compat.EventPriority;
 import xyz.daikirai.compat.SubscribeEvent;
-import xyz.daikirai.compat.lwjgl.Mouse;
-
-import java.awt.AWTException;
-import java.awt.Robot;
+import xyz.daikirai.mixin.IMinecraft;
 
 public class ClickAssistModule extends Module {
     public static SliderSetting chanceLeft, chanceRight;
     public static ButtonSetting disableInCreative, disableInReplays, leftClick, weaponOnly, onlyWhileTargeting, rightClick, blocksOnly, above5Cps;
-    private Robot robot;
-    private boolean robotLeft, robotRight;
 
     public ClickAssistModule(int key) {
         super("ClickAssist", Category.combat, key);
@@ -44,32 +39,6 @@ public class ClickAssistModule extends Module {
         above5Cps = (ButtonSetting) ModuleManager.setting(this, "Above 5 cps");
     }
 
-    private void release(int button) {
-        if (button == 0) {
-            if (this.robotLeft && !Mouse.isButtonDown(0)) {
-                this.robot.mouseRelease(16);
-            }
-        } else if (button == 1 && this.robotRight && !Mouse.isButtonDown(1)) {
-            this.robot.mouseRelease(4);
-        }
-    }
-
-    @Override
-    public void onDisable() {
-        this.robotRight = false;
-        this.robotLeft = false;
-        this.robot = null;
-    }
-
-    @Override
-    public void onEnable() {
-        try {
-            this.robot = new Robot();
-        } catch (AWTException e) {
-            this.disable();
-        }
-    }
-
     @SubscribeEvent(priority = EventPriority.HIGH)
     public void onMouse(MouseEvent e) {
         Minecraft mc = Minecraft.getInstance();
@@ -83,55 +52,37 @@ public class ClickAssistModule extends Module {
             return;
         }
         if (mc.gui.screen() != null || mc.player.isUsingItem()) {
-            this.release(0);
-            this.release(1);
             return;
         }
         if (e.button == 0 && leftClick.enabled) {
-            if (this.robotLeft) {
-                this.robotLeft = false;
-            } else {
-                double d;
-                if (weaponOnly.enabled && !PlayerUtils.holdingWeapon()) {
-                    return;
-                }
-                if (onlyWhileTargeting.enabled && (xyz.daikirai.compat.MovingObjectPosition.from(mc.hitResult) == null || !(xyz.daikirai.compat.MovingObjectPosition.from(mc.hitResult).entityHit instanceof LivingEntity))) {
-                    return;
-                }
-                if (chanceLeft.getInput() != 100.0 && (d = Math.random()) >= chanceLeft.getInput() / 100.0) {
-                    this.release(0);
-                    return;
-                }
-                this.robot.mouseRelease(16);
-                this.robot.mousePress(16);
-                this.robotLeft = true;
+            double d;
+            if (weaponOnly.enabled && !PlayerUtils.holdingWeapon()) {
+                return;
             }
+            if (onlyWhileTargeting.enabled && (xyz.daikirai.compat.MovingObjectPosition.from(mc.hitResult) == null || !(xyz.daikirai.compat.MovingObjectPosition.from(mc.hitResult).entityHit instanceof LivingEntity))) {
+                return;
+            }
+            if (chanceLeft.getInput() != 100.0 && (d = Math.random()) >= chanceLeft.getInput() / 100.0) {
+                return;
+            }
+            // Use the game's own click pipeline instead of an OS-level AWT Robot. This keeps the
+            // extra click identical to a real one and works on Wayland/Xwayland without a Robot.
+            ((IMinecraft) mc).invokeClickMouse();
         } else if (e.button == 1 && rightClick.enabled) {
-            if (this.robotRight) {
-                this.robotRight = false;
-            } else {
-                double d;
-                if (blocksOnly.enabled) {
-                    ItemStack s = mc.player.getMainHandItem();
-                    if (s == null || !(s.getItem() instanceof BlockItem)) {
-                        this.release(1);
-                        return;
-                    }
-                }
-                if (above5Cps.enabled && ClickUtils.rightCps() <= 5) {
-                    this.release(1);
+            double d;
+            if (blocksOnly.enabled) {
+                ItemStack s = mc.player.getMainHandItem();
+                if (s == null || !(s.getItem() instanceof BlockItem)) {
                     return;
                 }
-                if (chanceRight.getInput() != 100.0 && (d = Math.random()) >= chanceRight.getInput() / 100.0) {
-                    this.release(1);
-                    return;
-                }
-                this.robot.mouseRelease(4);
-                this.robot.mousePress(4);
-                this.robotRight = true;
             }
+            if (above5Cps.enabled && ClickUtils.rightCps() <= 5) {
+                return;
+            }
+            if (chanceRight.getInput() != 100.0 && (d = Math.random()) >= chanceRight.getInput() / 100.0) {
+                return;
+            }
+            ((IMinecraft) mc).invokeRightClickMouse();
         }
-        this.release(0);
-        this.release(1);
     }
 }

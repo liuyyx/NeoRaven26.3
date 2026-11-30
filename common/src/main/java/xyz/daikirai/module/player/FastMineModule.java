@@ -39,8 +39,10 @@ public class FastMineModule extends Module {
     public FastMineModule(int key) {
         super("FastMine", Category.player, key);
         try {
-            this.curBlockDamage = ReflectionHelper.findField(MultiPlayerGameMode.class, "curBlockDamageMP", "field_78770_f");
-            this.blockHitDelay = ReflectionHelper.findField(MultiPlayerGameMode.class, "blockHitDelay", "field_78781_i");
+            this.curBlockDamage = ReflectionHelper.findField(MultiPlayerGameMode.class,
+                    "destroyProgress", "curBlockDamageMP", "field_78770_f");
+            this.blockHitDelay = ReflectionHelper.findField(MultiPlayerGameMode.class,
+                    "destroyDelay", "blockHitDelay", "field_78781_i");
         } catch (Exception ignored) {
         }
     }
@@ -63,7 +65,7 @@ public class FastMineModule extends Module {
             return;
         }
         double d = breakDelay.getInput();
-        if (d < 5.0) {
+        if (d < 5.0 && this.blockHitDelay != null) {
             try {
                 if (d == 0.0) {
                     this.blockHitDelay.set(mc.gameMode, 0);
@@ -75,6 +77,9 @@ public class FastMineModule extends Module {
                 }
             } catch (IllegalAccessException | IndexOutOfBoundsException ignored) {
             }
+        }
+        if (this.curBlockDamage == null) {
+            return;
         }
         double speed = breakSpeed.getInput();
         if (speed > 1.0) {

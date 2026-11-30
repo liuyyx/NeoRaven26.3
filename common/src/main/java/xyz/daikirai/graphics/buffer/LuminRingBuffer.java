@@ -21,11 +21,11 @@ import java.util.List;
  */
 public class LuminRingBuffer {
 
-    private static final int BUFFER_COUNT = 3;
+    private static final int DEFAULT_BUFFER_COUNT = 3;
 
     private final int usage;
-    private final GpuBuffer[] buffers = new GpuBuffer[BUFFER_COUNT];
-    private final int[] sizes = new int[BUFFER_COUNT];
+    private final GpuBuffer[] buffers;
+    private final int[] sizes;
     private final List<GpuBuffer> retiredBuffers = new ArrayList<>();
 
     private GpuBufferSlice.MappedView mappedBuffer;
@@ -40,8 +40,17 @@ public class LuminRingBuffer {
      * @param usage 额外的 GPU 使用标记
      */
     public LuminRingBuffer(long size, @GpuBuffer.Usage int usage) {
+        this(size, usage, DEFAULT_BUFFER_COUNT);
+    }
+
+    public LuminRingBuffer(long size, @GpuBuffer.Usage int usage, int slots) {
         int initialSize = checkedBufferSize(size);
+        if (slots <= 0) {
+            throw new IllegalArgumentException("slots must be positive");
+        }
         this.usage = GpuBuffer.USAGE_MAP_WRITE | GpuBuffer.USAGE_COPY_DST | GpuBuffer.USAGE_COPY_SRC | usage;
+        this.buffers = new GpuBuffer[slots];
+        this.sizes = new int[slots];
         for (int i = 0; i < buffers.length; i++) {
             buffers[i] = createBuffer(i, initialSize);
             sizes[i] = initialSize;

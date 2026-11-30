@@ -105,7 +105,7 @@ public class BedESPModule extends Module {
             return;
         }
         EntityRenderDispatcher rm = mc.getEntityRenderDispatcher();
-        bb = bb.offset(-xyz.daikirai.compat.LegacyRender.viewX(rm), -xyz.daikirai.compat.LegacyRender.viewY(rm), -xyz.daikirai.compat.LegacyRender.viewZ(rm));
+        bb = bb.copy().offset(-xyz.daikirai.compat.LegacyRender.viewX(rm), -xyz.daikirai.compat.LegacyRender.viewY(rm), -xyz.daikirai.compat.LegacyRender.viewZ(rm));
         LegacyGL.enableBlend();
         LegacyGL.tryBlendFuncSeparate(770, 771, 1, 0);
         GL11.glLineWidth(2.0f);

@@ -1,19 +1,22 @@
 package xyz.daikirai.mixin;
 
-import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.client.Minecraft;
-import net.minecraft.world.entity.Entity;
-import xyz.daikirai.compat.AxisAlignedBB;
+
+
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.Level;
+
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import xyz.daikirai.module.player.antivoid.AntiVoidVulcan;
 
-import java.util.List;
+
 
 /**
  * Rise's {@code BlockAABBEvent} hook, used by AntiVoid's {@code Vulcan} mode: every air block under
@@ -21,16 +24,14 @@ import java.util.List;
  * the local player's own collision query is touched; every other entity (and every other module)
  * sees vanilla boxes.
  */
-@Mixin(Block.class)
+@Mixin(BlockBehaviour.class)
 public abstract class MixinBlock {
-    @Inject(method = "addCollisionBoxesToList", at = @At("HEAD"), cancellable = true)
-    private void clickgui$antiVoidVulcanFloor(Level world, BlockPos pos, BlockState state, AxisAlignedBB mask,
-                                              List<AxisAlignedBB> list, Entity entity, CallbackInfo ci) {
-        if (entity == null || entity != Minecraft.getInstance().player) {
-            return;
-        }
-        if (AntiVoidVulcan.mixinCollision(state, pos, mask, list)) {
-            ci.cancel();
+    @Inject(method = "getCollisionShape", at = @At("HEAD"), cancellable = true)
+    private void clickgui$antiVoidVulcanFloor(BlockState state, BlockGetter level, BlockPos pos,
+                                              CollisionContext context, CallbackInfoReturnable<VoxelShape> cir) {
+        VoxelShape shape = AntiVoidVulcan.mixinCollision(state, pos, context);
+        if (shape != null) {
+            cir.setReturnValue(shape);
         }
     }
 }

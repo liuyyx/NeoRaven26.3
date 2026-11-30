@@ -183,15 +183,15 @@ public final class AndroidSettingsScreen extends NeoRavenScreen {
     }
 
     private Row toggle(GameSettings.Options option) {
-        return new Row(SWITCH, option, null, I18n.get(option.getEnumString()), null, null);
+        return new Row(SWITCH, option, null, gs().getOptionLabel(option), null, null);
     }
 
     private Row cycle(GameSettings.Options option) {
-        return new Row(CYCLE, option, null, I18n.get(option.getEnumString()), null, null);
+        return new Row(CYCLE, option, null, gs().getOptionLabel(option), null, null);
     }
 
     private Row slider(GameSettings.Options option) {
-        return new Row(SLIDER, option, null, I18n.get(option.getEnumString()), null, null);
+        return new Row(SLIDER, option, null, gs().getOptionLabel(option), null, null);
     }
 
     private Row volume(SoundSource category) {

@@ -818,8 +818,12 @@ public final class Scaffold2Moonlight {
     }
 
     private float[] smoothToward(float[] current, float[] target) {
-        float yaw = approach(current[0], target[0], (float) maxYawSpeed.getInput());
-        float pitch = approach(current[1], target[1], (float) maxPitchSpeed.getInput());
+        int minYaw = (int) minYawSpeed.getInput();
+        int maxYaw = (int) maxYawSpeed.getInput();
+        int minPitch = (int) minPitchSpeed.getInput();
+        int maxPitch = (int) maxPitchSpeed.getInput();
+        float yaw = approach(current[0], target[0], MathUtils.randomInt(Math.min(minYaw, maxYaw), Math.max(minYaw, maxYaw)));
+        float pitch = approach(current[1], target[1], MathUtils.randomInt(Math.min(minPitch, maxPitch), Math.max(minPitch, maxPitch)));
         return new float[]{yaw, pitch};
     }
 
@@ -841,7 +845,7 @@ public final class Scaffold2Moonlight {
     }
 
     public float[] serverRotation() {
-        if (!active || data == null || !canPlace) {
+        if (!active || data == null || (!canPlace && !earlyRotation.isToggled())) {
             return null;
         }
         float[] out = (smoothRotations.isToggled() && modeIndex() == MODE_TELLY) ? smoothRotation : rotation;
@@ -970,6 +974,11 @@ public final class Scaffold2Moonlight {
         }
         if (addonKeepY.isToggled() && xyz.daikirai.compat.LegacyPackets.onGround(mc.player) && PlayerUtils.isMoving() && !towering() && !towerMoving()) {
             PlayerUtils.jump();
+        }
+        if (keepYActive() && addonSprint.isToggled() && xyz.daikirai.compat.LegacyPackets.onGround(mc.player)
+                && PlayerUtils.isMoving() && !towering() && !towerMoving()) {
+            double multiplier = PlayerUtils.direction().diagonal ? diagonalSpeed.getInput() : straightSpeed.getInput();
+            MoveUtilsBridge.strafe(MoveUtilsBridge.speed() * multiplier);
         }
         if (addonJump.isToggled() && xyz.daikirai.compat.LegacyPackets.onGround(mc.player) && !xyz.daikirai.compat.LegacyKeys.isDown(mc.options.keyJump)
                 && PlayerUtils.isMoving() && !mc.player.isShiftKeyDown()) {

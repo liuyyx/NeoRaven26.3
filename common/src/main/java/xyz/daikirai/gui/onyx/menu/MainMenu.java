@@ -51,7 +51,7 @@ public final class MainMenu extends xyz.daikirai.compat.NeoRavenScreen implement
         ui.text(Typeface.HEADLINE,"NeoRaven",0,0,s.onSurface,UI.ALIGN_CENTER); ui.pop();
         for(MenuButton b:buttons) b.draw(ui,s,mx/scale,my/scale,dt);
         // Bottom left next to "Mods": the bottom right corner belongs to the style switcher.
-        ui.text(Typeface.CAPTION,"Minecraft 1.8.9",200,height/scale-29,Material.withAlpha(s.onSurface,0.7F),UI.ALIGN_LEFT);
+        ui.text(Typeface.CAPTION,"Minecraft " + net.minecraft.SharedConstants.getCurrentVersion().name(),200,height/scale-29,Material.withAlpha(s.onSurface,0.7F),UI.ALIGN_LEFT);
         ui.pop();
         MenuStyleSwitch.draw(ui,false,width,height,mx,my,dt);
         ui.end();

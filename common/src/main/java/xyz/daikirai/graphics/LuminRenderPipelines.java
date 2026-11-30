@@ -6,6 +6,8 @@ import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+import com.mojang.renderpearl.api.pipeline.CompareOp;
+import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.renderpearl.api.vertex.VertexFormat;
@@ -51,6 +53,7 @@ public class LuminRenderPipelines {
 
     public static final RenderPipeline TTF_FONT_AA = textPipeline("pipelines/ttf_font_aa", "ttf_font_aa", DefaultVertexFormat.POSITION_TEX_COLOR, null);
     public static final RenderPipeline TTF_FONT_NO_AA = textPipeline("pipelines/ttf_font_no_aa", "ttf_font_no_aa", DefaultVertexFormat.POSITION_TEX_COLOR, null);
+    public static final RenderPipeline TTF_FONT_ALPHA = textPipeline("pipelines/ttf_font_alpha", "ttf_font_alpha", DefaultVertexFormat.POSITION_TEX_COLOR, null);
     public static final RenderPipeline TTF_FONT_BLUR = textPipeline("pipelines/ttf_font_blur", "ttf_font_blur", LuminVertexFormats.FONT_BLUR, LuminBindGroupLayouts.FONT_BLUR);
     public static final RenderPipeline TTF_FONT_GLITCH = textPipeline("pipelines/ttf_font_glitch", "ttf_font_glitch", LuminVertexFormats.FONT_BLUR, LuminBindGroupLayouts.GLITCH_DATA);
 
@@ -95,6 +98,26 @@ public class LuminRenderPipelines {
             .withVertexShader(id("legacy_texture"))
             .withFragmentShader(id("legacy_texture"))
             .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
+            .withCull(false)
+            .build();
+
+    public static final RenderPipeline SKYBOX = RenderPipeline.builder(NO_BLEND_DEPTH_SNIPPET)
+            .withLocation(id("pipelines/skybox"))
+            .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
+            .withPrimitiveTopology(PrimitiveTopology.QUADS)
+            .withVertexShader(id("skybox"))
+            .withFragmentShader(id("skybox"))
+            .withCull(false)
+            .build();
+
+    public static final RenderPipeline SKYBOX_BLIT = RenderPipeline.builder(NO_BLEND_DEPTH_SNIPPET)
+            .withLocation(id("pipelines/skybox_blit"))
+            .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX_COLOR)
+            .withPrimitiveTopology(PrimitiveTopology.QUADS)
+            .withVertexShader(id("skybox_blit"))
+            .withFragmentShader(id("skybox_blit"))
+            .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
+            .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
             .withCull(false)
             .build();
 

@@ -17,9 +17,9 @@ import java.awt.image.DataBufferInt;
 import java.nio.ByteBuffer;
 import org.lwjgl.BufferUtils;
 import xyz.daikirai.compat.gl.GL11;
+import xyz.daikirai.compat.gl.LegacyTextures;
+import xyz.daikirai.graphics.renderers.TextureRenderer;
 import org.lwjgl.opengl.GL12;
-import org.lwjgl.opengl.GL13;
-import org.lwjgl.opengl.GL14;
 
 /**
  * Material 3 Expressive Wavy circular progress for Minecraft 1.8.9 / LWJGL 2.
@@ -31,6 +31,7 @@ import org.lwjgl.opengl.GL14;
 public final class M3WavyProgress implements AutoCloseable {
     public static final float DEFAULT_SIZE = 48;
     private final M3WavyShape shape = new M3WavyShape();
+    private final TextureRenderer renderer = TextureRenderer.create();
     private boolean indeterminate = true;
     private boolean motionEnabled = true;
     private int primary = 0xFF6750A4;
@@ -123,17 +124,9 @@ public final class M3WavyProgress implements AutoCloseable {
         int side = (int) Math.ceil(size * (double) guiScaleFactor * 2);
         if (side < 1 || side > 2048) throw new IllegalArgumentException("Raster side must be 1..2048 pixels");
 
-        int previousActive = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
         GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);
         GL11.glPushClientAttrib(GL11.GL_CLIENT_PIXEL_STORE_BIT);
         try {
-            // Disable other fixed-function texture units (including Minecraft lightmap).
-            int units = GL11.glGetInteger(GL13.GL_MAX_TEXTURE_UNITS);
-            for (int unit = 1; unit < units; unit++) {
-                GL13.glActiveTexture(GL13.GL_TEXTURE0 + unit);
-                GL11.glDisable(GL11.GL_TEXTURE_2D);
-            }
-            GL13.glActiveTexture(GL13.GL_TEXTURE0);
             GL11.glEnable(GL11.GL_TEXTURE_2D);
             GL11.glDisable(GL11.GL_DEPTH_TEST);
             GL11.glDepthMask(false);
@@ -143,10 +136,8 @@ public final class M3WavyProgress implements AutoCloseable {
             GL11.glDisable(GL11.GL_CULL_FACE);
             GL11.glDisable(GL11.GL_COLOR_LOGIC_OP);
             GL11.glEnable(GL11.GL_BLEND);
-            GL14.glBlendEquation(GL14.GL_FUNC_ADD);
             // Raster is PREMULTIPLIED; ONE avoids dark/bright antialias fringes.
-            GL14.glBlendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA,
-                    GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+            GL11.glBlendFunc(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
             GL11.glColor4f(1, 1, 1, 1);
             GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
 
@@ -169,16 +160,16 @@ public final class M3WavyProgress implements AutoCloseable {
                 lastUploadNanos = now;
                 dirty = false;
             }
-            GL11.glBegin(GL11.GL_QUADS);
-            GL11.glTexCoord2f(0, 0); GL11.glVertex2f(x, y);
-            GL11.glTexCoord2f(0, 1); GL11.glVertex2f(x, y + size);
-            GL11.glTexCoord2f(1, 1); GL11.glVertex2f(x + size, y + size);
-            GL11.glTexCoord2f(1, 0); GL11.glVertex2f(x + size, y);
-            GL11.glEnd();
+            LegacyTextures.LegacyTexture legacy = LegacyTextures.get(texture);
+            if (legacy != null) {
+                renderer.addQuadTexture(legacy.identifier(), x, y, size, size, 0.0F, 0.0F, 1.0F, 1.0F,
+                        new java.awt.Color(255, 255, 255, 255), true);
+                renderer.draw();
+                renderer.clear();
+            }
         } finally {
             GL11.glPopClientAttrib();
             GL11.glPopAttrib();
-            GL13.glActiveTexture(previousActive);
         }
     }
 

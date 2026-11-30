@@ -57,6 +57,9 @@ public final class MoveUtils {
     }
 
     public static double speed() {
+        if (mc.player == null) {
+            return 0.0;
+        }
         return Math.sqrt(mc.player.getDeltaMovement().x * mc.player.getDeltaMovement().x + mc.player.getDeltaMovement().z * mc.player.getDeltaMovement().z);
     }
 

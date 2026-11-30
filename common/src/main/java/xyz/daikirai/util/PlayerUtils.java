@@ -497,7 +497,7 @@ public final class PlayerUtils {
         for (int i = 0; i < 9; ++i) {
             ItemStack itemStack = mc.player.getInventory().getItem(i);
             if (itemStack == null || itemStack.getCount() > 0) continue;
-            mc.player.getInventory().setItem(i, null);
+            mc.player.getInventory().setItem(i, ItemStack.EMPTY);
         }
     }
 

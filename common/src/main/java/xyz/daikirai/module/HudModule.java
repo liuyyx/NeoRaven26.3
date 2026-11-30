@@ -208,6 +208,12 @@ public class HudModule extends Module {
         }
         float sc = (float) scale.getInput();
         float x0 = (float) posX / sc;
+        float maxX = Math.max(0.0F, (RenderUtils.scaledWidth - 5.0F) / sc);
+        if (x0 > maxX) {
+            x0 = maxX;
+        } else if (x0 < 0.0F) {
+            x0 = 0.0F;
+        }
         float y = (float) posY / sc;
         float offset = 0.0f;
         float lastWidth = 0.0f;

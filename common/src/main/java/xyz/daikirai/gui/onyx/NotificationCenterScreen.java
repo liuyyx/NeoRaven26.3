@@ -29,6 +29,7 @@ import xyz.daikirai.gui.onyx.render.Ease;
 import xyz.daikirai.gui.onyx.render.Shader;
 import xyz.daikirai.gui.onyx.render.Typeface;
 import xyz.daikirai.gui.onyx.render.UI;
+import xyz.daikirai.graphics.LuminRenderSystem;
 import xyz.daikirai.module.render.NotificationCenterModule;
 import xyz.daikirai.music.CoverCache;
 import xyz.daikirai.music.MusicManager;
@@ -56,6 +57,7 @@ public final class NotificationCenterScreen extends NeoRavenScreen {
     private final net.minecraft.client.gui.screens.Screen parent;
     private final UI ui = new UI();
     private final NotificationBackdrop backdrop = new NotificationBackdrop();
+    private final boolean backdropSupported = !LuminRenderSystem.IS_VULKAN_BACKEND;
     private final Anim reveal = new Anim(0.0F);
     private final Anim artwork = new Anim(0.0F);
     private final Anim musicPresence = new Anim(0), noticePresence = new Anim(0);
@@ -196,7 +198,13 @@ public final class NotificationCenterScreen extends NeoRavenScreen {
         }
         ui.begin(); ui.push(); ui.translate(0, offset); ui.scale(scale, 0, 0);
         ui.push(); ui.scale(1 / scale, 0, 0);
-        if (backdrop.ready()) backdrop.draw(ui, width, height, palette.surface, offset * mc.getWindow().getHeight() / height); else drawWallpaper();
+        if (backdropSupported && backdrop.ready()) {
+            backdrop.draw(ui, width, height, palette.surface, offset * mc.getWindow().getHeight() / height);
+        } else if (backdropSupported) {
+            drawWallpaper();
+        } else {
+            drawFallbackBackground();
+        }
         ui.pop();
         ui.push(); ui.translate(designW * 0.5F - 320.0F * clockSize.value(), clockPosition.value()); ui.scale(clockSize.value(), 0, 0);
         MenuClock.draw(ui, 1.0F, 1.0F, pageInk, pageSoft);
@@ -229,6 +237,9 @@ public final class NotificationCenterScreen extends NeoRavenScreen {
     }
 
     private void updateBackdrop(long now) {
+        if (!backdropSupported) {
+            return;
+        }
         boolean resized = backdrop.resize();
         float blurRadius = Blur.samplingRadius();
         boolean changed = backgroundKey != MenuBackground.current() || backgroundCover != cover
@@ -241,6 +252,13 @@ public final class NotificationCenterScreen extends NeoRavenScreen {
             backgroundKey = MenuBackground.current(); backgroundCover = cover;
             backgroundSeed = seed; backgroundDark = dark; backgroundArtwork = artwork.value(); backgroundAt = now; backgroundBlur = blurRadius;
         }
+    }
+
+    /** RenderPearl fallback: LegacyFramebuffer capture and legacy textured wallpapers are blank on Vulkan. */
+    private void drawFallbackBackground() {
+        int top = dark ? 0xFF0B1220 : 0xFFF7FAFF;
+        int bottom = dark ? 0xFF1A2338 : 0xFFE4ECF8;
+        ui.gradient(0, 0, width, height, top, bottom);
     }
 
     private void drawWallpaper() {
@@ -285,7 +303,7 @@ public final class NotificationCenterScreen extends NeoRavenScreen {
 
     private void glass(float x, float y, float w, float h, float radius, float alpha) {
         int tint = Material.withAlpha(palette.surfaceContainerHigh, alpha);
-        if (!backdrop.glass(ui, x, y, w, h, radius, tint, offset * mc.getWindow().getHeight() / height))
+        if (!backdropSupported || !backdrop.glass(ui, x, y, w, h, radius, tint, offset * mc.getWindow().getHeight() / height))
             ui.rounded(x, y, w, h, radius, Material.withAlpha(palette.surfaceContainerHigh, 0.96F * alpha));
         ui.outline(x, y, w, h, radius, 0.6F, Material.withAlpha(palette.outlineVariant, 0.35F * alpha));
     }

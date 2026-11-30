@@ -176,13 +176,13 @@ public class TeamsModule extends Module {
     }
 
     private static ItemStack helmet(LivingEntity entity) {
-        return entity == null ? null : entity.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.values()[4]);
+        return entity == null ? null : entity.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD);
     }
 
     private static boolean isDyedLeatherHelmet(ItemStack stack) {
         if (stack == null || stack.getItem() != Items.leather_helmet) {
             return false;
         }
-        return false;
+        return xyz.daikirai.compat.LegacyItems.armorColor(stack) != -1;
     }
 }

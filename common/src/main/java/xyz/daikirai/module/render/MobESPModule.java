@@ -35,27 +35,31 @@ public class MobESPModule extends Module {
     }
 
     public void link() {
-        renderSelf = (ButtonSetting) xyz.daikirai.module.ModuleManager.setting(this, "Render self");
-        ButtonSetting[] s = new ButtonSetting[16];
-        for (int i = 0; i < s.length; ++i) {
-            s[i] = (ButtonSetting) this.settings.get(i);
+        renderSelf = setting("Render self");
+        healthBar = setting("Health bar");
+        outline = setting("Outline");
+        shaded = setting("Shaded");
+        blaze = setting("Blaze §6Orange");
+        creeper = setting("Creeper §aGreen");
+        enderman = setting("Enderman §7Black");
+        ghast = setting("Ghast §fWhite");
+        ironGolem = setting("Iron Golem §fWhite");
+        silverfish = setting("Silverfish §7Gray");
+        skeleton = setting("Skeleton §fWhite");
+        slime = setting("Slime §aGreen");
+        spider = setting("Spider §7Black");
+        witch = setting("Witch §5Magenta");
+        wolf = setting("Wolf §fWhite");
+        zombie = setting("Zombie §1Blue");
+        zombiePigman = setting("Zombie Pigman §dPink");
+    }
+
+    private ButtonSetting setting(String name) {
+        ButtonSetting setting = (ButtonSetting) xyz.daikirai.module.ModuleManager.setting(this, name);
+        if (setting == null) {
+            throw new IllegalStateException("MobESP has no setting " + name);
         }
-        healthBar = s[0];
-        outline = s[1];
-        shaded = s[2];
-        blaze = s[3];
-        creeper = s[4];
-        enderman = s[5];
-        ghast = s[6];
-        ironGolem = s[7];
-        silverfish = s[8];
-        skeleton = s[9];
-        slime = s[10];
-        spider = s[11];
-        witch = s[12];
-        wolf = s[13];
-        zombie = s[14];
-        zombiePigman = s[15];
+        return setting;
     }
 
     private void render(Entity entity, int n, float f) {

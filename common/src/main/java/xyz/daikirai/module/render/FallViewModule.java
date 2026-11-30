@@ -118,7 +118,7 @@ public class FallViewModule extends Module {
                 return;
             }
         }
-        ItemStack boots = mc.player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.values()[1]);
+        ItemStack boots = mc.player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.FEET);
         int lvl;
         if (boots != null && (lvl = xyz.daikirai.compat.LegacyEnchants.featherFalling(boots)) > 0) {
             double d = (double) (6 + lvl * lvl) * 2.5 / 3.0;

@@ -12,7 +12,7 @@ import xyz.daikirai.module.setting.SliderSetting;
  * chat background can be made transparent, and the whole chat can be moved with an x/y offset.
  *
  * <p>The original kept its state in a Forge config file; here the four options are ordinary module
- * settings and {@link xyz.daikirai.mixin.MixinGuiNewChat} reads them from {@link #instance}. The
+ * settings and {@link xyz.daikirai.mixin.MixinChatComponent} reads them from {@link #instance}. The
  * mixin's numbers (0.004 per millisecond, the cubic ease, the 9 px slide, the alpha scaling and the
  * {@code getChatComponent} offset flips) are copied verbatim.</p>
  */
@@ -22,6 +22,7 @@ public final class BetterChatModule extends Module {
 
     private static ButtonSetting smooth, clear;
     private static SliderSetting xOffset, yOffset;
+    private static volatile long messageAt;
 
     public BetterChatModule(int key) {
         super("Better Chat", Category.render, key);
@@ -61,5 +62,22 @@ public final class BetterChatModule extends Module {
 
     public static float appliedYOffset() {
         return instance != null && instance.isEnabled() ? yOffset() : 0.0F;
+    }
+
+    /** Called for each new chat line; the fade lasts 250 ms at the original 0.004/ms rate. */
+    public static void noteMessage() {
+        messageAt = System.currentTimeMillis();
+    }
+
+    /** 0 at the instant a line arrives, 1 after the 250 ms animation. */
+    public static float fadeFactor() {
+        if (!smooth() || messageAt == 0L) {
+            return 1.0F;
+        }
+        long elapsed = System.currentTimeMillis() - messageAt;
+        if (elapsed <= 0L) {
+            return 0.0F;
+        }
+        return Math.min(1.0F, elapsed * 0.004F);
     }
 }

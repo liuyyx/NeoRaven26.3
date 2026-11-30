@@ -4,6 +4,7 @@ import net.minecraft.client.Minecraft;
 import xyz.daikirai.compat.gl.LegacyGL;
 import xyz.daikirai.compat.LegacyFramebuffer;
 import xyz.daikirai.compat.gl.GL11;
+import xyz.daikirai.compat.gl.OpenGlHelper;
 import org.lwjgl.opengl.GL13;
 
 import java.util.ArrayList;
@@ -20,6 +21,10 @@ public class Blur {
     public LegacyFramebuffer stencil = new LegacyFramebuffer(1, 1, true);
     public int iterations;
 
+    public static boolean supported() {
+        return OpenGlHelper.shadersSupported;
+    }
+
     public static Blur get() {
         if (instance == null) {
             instance = new Blur();
@@ -28,6 +33,7 @@ public class Blur {
     }
 
     public void setup(float n) {
+        if (!supported()) return;
         for (LegacyFramebuffer fb : this.buffers) {
             fb.deleteFramebuffer();
         }
@@ -56,6 +62,7 @@ public class Blur {
     }
 
     public void pass(LegacyFramebuffer fb, int texture, Shader shader, float offset) {
+        if (!supported()) return;
         fb.framebufferClear();
         fb.bindFramebuffer(false);
         shader.use();
@@ -70,12 +77,14 @@ public class Blur {
     }
 
     public void startStencil() {
+        if (!supported()) return;
         this.stencil = this.resize(this.stencil, false);
         this.stencil.framebufferClear();
         this.stencil.bindFramebuffer(false);
     }
 
     public void render(int n, float offset) {
+        if (!supported()) return;
         int i;
         this.stencil.unbindFramebuffer();
         if (n <= 0 || offset <= 0.0f) {

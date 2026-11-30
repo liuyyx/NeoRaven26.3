@@ -36,6 +36,7 @@ public class SettingsModule extends Module {
     public static ButtonSetting addBracketsToDistance, middleClickFriends, editPosition, healthAsHearts, heartSymbol, chatAsInventory;
     public static ButtonSetting movementFix, rotateBody, fullBody;
     public static ButtonSetting disableModulesOnLoad;
+    public static ButtonSetting sendMessageOnEnable;
     public static SliderSetting jitterYaw, aimClosestPoint, hittableHurtTime;
     public static ButtonSetting hideFirstPersonSelfEsp;
     public static ButtonSetting weaponAxe, weaponEnchanted, weaponFist, weaponHoe, weaponRod, weaponShovel, weaponStick;
@@ -48,6 +49,7 @@ public class SettingsModule extends Module {
         customCape = (SliderSetting) ModuleManager.setting(this, "Custom cape");
         disableModulesOnLoad = (ButtonSetting) ModuleManager.setting(this, "Disable modules on load");
         disableModulesOnLoad.notSaved();
+        sendMessageOnEnable = (ButtonSetting) ModuleManager.setting(this, "Send message on enable");
         defaultTheme = (SliderSetting) ModuleManager.setting(this, "Default theme");
         infoHudBackground = (SliderSetting) ModuleManager.setting(this, "Background");
         addBracketsToDistance = (ButtonSetting) ModuleManager.setting(this, "Add brackets to distance");

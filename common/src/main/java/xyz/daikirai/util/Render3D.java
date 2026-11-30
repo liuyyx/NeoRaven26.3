@@ -61,11 +61,22 @@ public final class Render3D {
     }
 
     public static boolean isVisible(AxisAlignedBB bb) {
-        return frustum.isVisible(bb.toAABB());
+        return activeFrustum().isVisible(bb.toAABB());
     }
 
     public static boolean isVisible(net.minecraft.world.phys.AABB bb) {
-        return frustum.isVisible(bb);
+        return activeFrustum().isVisible(bb);
+    }
+
+    private static Frustum activeFrustum() {
+        net.minecraft.client.Camera camera = mc.gameRenderer.mainCamera();
+        if (camera != null) {
+            Frustum current = camera.getCullFrustum();
+            if (current != null) {
+                return current;
+            }
+        }
+        return frustum;
     }
 
     public static boolean isVisible(Entity e) {

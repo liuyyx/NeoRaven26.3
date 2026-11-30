@@ -18,6 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import xyz.daikirai.NeoRaven;
 import xyz.daikirai.compat.RenderGameOverlayEvent;
 import xyz.daikirai.compat.RenderGameOverlayEvent.ElementType;
+import xyz.daikirai.module.render.CustomGuiModule;
 
 @Mixin(Hud.class)
 abstract class MixinHud {
@@ -45,6 +46,13 @@ abstract class MixinHud {
     @Inject(method = "extractChat", at = @At("HEAD"), cancellable = true)
     private void neoraven$chat(GuiGraphicsExtractor graphics, DeltaTracker delta, CallbackInfo ci) {
         if (neoraven$isCanceled(ElementType.CHAT, delta)) {
+            ci.cancel();
+        }
+    }
+
+    @Inject(method = "extractScoreboardSidebar", at = @At("HEAD"), cancellable = true)
+    private void neoraven$scoreboard(GuiGraphicsExtractor graphics, DeltaTracker delta, CallbackInfo ci) {
+        if (CustomGuiModule.replacesScoreboard()) {
             ci.cancel();
         }
     }

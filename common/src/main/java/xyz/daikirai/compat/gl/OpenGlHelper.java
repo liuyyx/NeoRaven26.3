@@ -2,6 +2,7 @@ package xyz.daikirai.compat.gl;
 
 import xyz.daikirai.compat.gl.LegacyGL;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 
@@ -13,7 +14,7 @@ public final class OpenGlHelper {
     public static final int defaultTexUnit = 33984;
     public static final int lightmapTexUnit = 33985;
     public static final boolean framebufferSupported = true;
-    public static final boolean shadersSupported = true;
+    public static final boolean shadersSupported = isOpenGlBackend();
 
     public static final int GL_FRAGMENT_SHADER = GL20.GL_FRAGMENT_SHADER;
     public static final int GL_VERTEX_SHADER = GL20.GL_VERTEX_SHADER;
@@ -28,11 +29,24 @@ public final class OpenGlHelper {
     private OpenGlHelper() {
     }
 
+    /** True only when RenderPearl selected the OpenGL backend; raw GL calls are invalid on Vulkan. */
+    public static boolean isOpenGlBackend() {
+        try {
+            return "OpenGL".equals(RenderSystem.getDevice().getDeviceInfo().backendName());
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
     public static void setActiveTexture(int texture) { LegacyGL.setActiveTexture(texture); }
     public static void setLightmapTextureCoords(int unit, float x, float y) { }
     public static boolean isFramebufferEnabled() { return true; }
     public static void glBlendFunc(int src, int dst) { LegacyGL.blendFunc(src, dst); }
     public static void glBlendFunc(int src, int dst, int srcAlpha, int dstAlpha) {
+        if (!shadersSupported) {
+            LegacyGL.blendFunc(src, dst);
+            return;
+        }
         org.lwjgl.opengl.GL14.glBlendFuncSeparate(src, dst, srcAlpha, dstAlpha);
     }
 

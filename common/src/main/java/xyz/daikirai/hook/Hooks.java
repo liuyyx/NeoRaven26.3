@@ -29,7 +29,6 @@ import xyz.daikirai.util.RenderUtils;
 import xyz.daikirai.util.RotationManager;
 import xyz.daikirai.util.SwapSlot;
 import xyz.daikirai.via.ViaCompatibility;
-import xyz.daikirai.via.ViaInteractCursor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
@@ -557,10 +556,6 @@ public final class Hooks {
     public static boolean onSend(Packet<?> packet) {
         if (!serverbound(packet)) {
             return true;
-        }
-        if (packet instanceof ServerboundInteractPacket) {
-            // Before any module or queue sees it: the cursor has to be legal for the translated client.
-            ViaInteractCursor.clamp((ServerboundInteractPacket) packet);
         }
         if (packet == PacketUtils.sendingNoEvent) {
             if (packet == PacketUtils.sendingQueued) {

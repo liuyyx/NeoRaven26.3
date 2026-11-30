@@ -11,11 +11,12 @@ public final class GLContext {
     }
 
     public static final class Capabilities {
-        public final boolean OpenGL14 = true;
-        public final boolean OpenGL20 = true;
-        public final boolean OpenGL30 = true;
-        public final boolean GL_ARB_framebuffer_object = true;
-        public final boolean GL_EXT_blend_minmax = true;
-        public final boolean GL_EXT_texture_filter_anisotropic = true;
+        private static final boolean OPENGL = xyz.daikirai.compat.gl.OpenGlHelper.isOpenGlBackend();
+        public final boolean OpenGL14 = OPENGL;
+        public final boolean OpenGL20 = OPENGL;
+        public final boolean OpenGL30 = OPENGL;
+        public final boolean GL_ARB_framebuffer_object = OPENGL;
+        public final boolean GL_EXT_blend_minmax = OPENGL;
+        public final boolean GL_EXT_texture_filter_anisotropic = OPENGL;
     }
 }

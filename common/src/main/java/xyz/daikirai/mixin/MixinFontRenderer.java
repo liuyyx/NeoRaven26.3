@@ -1,71 +1,72 @@
 package xyz.daikirai.mixin;
 
-import xyz.daikirai.hook.Hooks;
-import xyz.daikirai.gui.onyx.render.GuiFont;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.font.glyphs.BakedGlyph;
+import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.FormattedText;
+import net.minecraft.util.FormattedCharSequence;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import xyz.daikirai.gui.onyx.render.GuiFont;
+import xyz.daikirai.gui.onyx.render.TtfBakedGlyph;
+import xyz.daikirai.hook.Hooks;
 
+/**
+ * Replaces vanilla Font glyphs and measurements with the ported Onyx typeface while the GUI scope
+ * is active. 26.3 builds PreparedText through getGlyph/width, so the old drawString/renderString
+ * hooks no longer exist; TtfBakedGlyph supplies the atlas-backed glyphs here, and the width hooks
+ * keep layout in step with those advances.
+ */
 @Mixin(Font.class)
 public class MixinFontRenderer {
-    @ModifyVariable(method = "renderStringAtPos", at = @At("HEAD"), argsOnly = true, ordinal = 0)
-    private String clickgui$render(String s) {
-        return Hooks.renderString(s);
-    }
-
-    @ModifyVariable(method = "getStringWidth", at = @At("HEAD"), argsOnly = true, ordinal = 0)
-    private String clickgui$width(String s) {
-        return GuiFont.active() ? s : Hooks.renderString(s);
-    }
-
-    @Inject(method = "drawString(Ljava/lang/String;FFIZ)I", at = @At("HEAD"), cancellable = true)
-    private void onyx$draw(String text, float x, float y, int color, boolean shadow, CallbackInfoReturnable<Integer> cir) {
-        if (GuiFont.active()) {
-            Integer result = GuiFont.draw((Font) (Object) this, Hooks.renderString(text), x, y, color, shadow, false);
-            if (result != null) cir.setReturnValue(result);
+    @Inject(method = "getGlyph", at = @At("HEAD"), cancellable = true)
+    private void onyx$getGlyph(int codepoint, Style style, CallbackInfoReturnable<BakedGlyph> cir) {
+        if (!GuiFont.active()) {
+            return;
+        }
+        BakedGlyph glyph = TtfBakedGlyph.create(GuiFont.fontFor(style.isBold()), codepoint);
+        if (glyph != null) {
+            cir.setReturnValue(glyph);
         }
     }
 
-    @Inject(method = "renderString", at = @At("HEAD"), cancellable = true)
-    private void onyx$splitDraw(String text, float x, float y, int color, boolean shadow, CallbackInfoReturnable<Integer> cir) {
-        if (GuiFont.active()) {
-            Integer result = GuiFont.draw((Font) (Object) this, Hooks.renderString(text), x, y, color, shadow, true);
-            if (result != null) cir.setReturnValue(result);
+    @Inject(method = "width(Ljava/lang/String;)I", at = @At("HEAD"), cancellable = true)
+    private void onyx$widthString(String text, CallbackInfoReturnable<Integer> cir) {
+        if (!GuiFont.active()) {
+            return;
+        }
+        Integer width = GuiFont.width((Font) (Object) this, Hooks.renderString(text));
+        if (width != null) {
+            cir.setReturnValue(width);
         }
     }
 
-    @Inject(method = "getStringWidth", at = @At("HEAD"), cancellable = true)
-    private void onyx$stringWidth(String text, CallbackInfoReturnable<Integer> cir) {
-        if (GuiFont.active()) {
-            Integer result = GuiFont.width((Font) (Object) this, Hooks.renderString(text));
-            if (result != null) cir.setReturnValue(result);
+    @Inject(method = "width(Lnet/minecraft/network/chat/FormattedText;)I", at = @At("HEAD"), cancellable = true)
+    private void onyx$widthFormatted(FormattedText text, CallbackInfoReturnable<Integer> cir) {
+        if (!GuiFont.active()) {
+            return;
+        }
+        Integer width = GuiFont.width((Font) (Object) this, Hooks.renderString(text.getString()));
+        if (width != null) {
+            cir.setReturnValue(width);
         }
     }
 
-    @Inject(method = "getCharWidth", at = @At("HEAD"), cancellable = true)
-    private void onyx$charWidth(char c, CallbackInfoReturnable<Integer> cir) {
-        if (GuiFont.active()) {
-            Integer result = GuiFont.charWidth((Font) (Object) this, c);
-            if (result != null) cir.setReturnValue(result);
+    @Inject(method = "width(Lnet/minecraft/util/FormattedCharSequence;)I", at = @At("HEAD"), cancellable = true)
+    private void onyx$widthSequence(FormattedCharSequence text, CallbackInfoReturnable<Integer> cir) {
+        if (!GuiFont.active()) {
+            return;
         }
-    }
-
-    @Inject(method = "trimStringToWidth(Ljava/lang/String;IZ)Ljava/lang/String;", at = @At("HEAD"), cancellable = true)
-    private void onyx$trim(String text, int width, boolean reverse, CallbackInfoReturnable<String> cir) {
-        if (GuiFont.active()) {
-            String result = GuiFont.trim((Font) (Object) this, text, width, reverse);
-            if (result != null) cir.setReturnValue(result);
-        }
-    }
-
-    @Inject(method = "sizeStringToWidth", at = @At("HEAD"), cancellable = true)
-    private void onyx$wrap(String text, int width, CallbackInfoReturnable<Integer> cir) {
-        if (GuiFont.active()) {
-            Integer result = GuiFont.wrapIndex((Font) (Object) this, text, width);
-            if (result != null) cir.setReturnValue(result);
+        StringBuilder plain = new StringBuilder();
+        text.accept((position, style, codepoint) -> {
+            plain.appendCodePoint(codepoint);
+            return true;
+        });
+        Integer width = GuiFont.width((Font) (Object) this, Hooks.renderString(plain.toString()));
+        if (width != null) {
+            cir.setReturnValue(width);
         }
     }
 }

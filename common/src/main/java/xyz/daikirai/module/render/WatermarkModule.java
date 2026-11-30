@@ -9,6 +9,7 @@ import xyz.daikirai.compat.GuiScreenEvent;
 import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 import xyz.daikirai.compat.ChatAllowedCharacters;
 import xyz.daikirai.compat.lwjgl.Keyboard;
+import xyz.daikirai.compat.EventPriority;
 import xyz.daikirai.compat.SubscribeEvent;
 import xyz.daikirai.compat.TickEvent;
 import xyz.daikirai.client.Overlay;
@@ -208,7 +209,7 @@ public final class WatermarkModule extends Module {
                 if (ISLAND.musicClick(x, y)) event.setCanceled(true);
             }
 
-            @SubscribeEvent
+            @SubscribeEvent(priority = EventPriority.LOWEST)
             public void onRenderTick(TickEvent.RenderTickEvent event) {
                 if (event.phase != TickEvent.Phase.END || instance == null) {
                     return;

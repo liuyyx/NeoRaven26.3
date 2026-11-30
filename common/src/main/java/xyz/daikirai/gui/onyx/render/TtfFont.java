@@ -2,8 +2,11 @@ package xyz.daikirai.gui.onyx.render;
 
 import xyz.daikirai.compat.gl.LegacyGL;
 import xyz.daikirai.compat.TextureUtil;
+import xyz.daikirai.compat.gl.LegacyTextures;
+import com.mojang.renderpearl.api.textures.GpuSampler;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
 import org.lwjgl.BufferUtils;
-import xyz.daikirai.compat.gl.GL11;
+import org.lwjgl.opengl.GL11;
 
 import java.awt.Color;
 import java.awt.Font;
@@ -182,6 +185,12 @@ public final class TtfFont {
         return advance.floatValue();
     }
 
+    /** Binds the RenderPearl atlas for legacy world-space glyph quads. */
+    public void bind() {
+        ensureTexture();
+        LegacyGL.bindTexture(texture);
+    }
+
     public Glyph glyph(char c) {
         Glyph glyph = glyphs.get(Character.valueOf(c));
         if (glyph == null) {
@@ -189,12 +198,6 @@ public final class TtfFont {
             glyphs.put(Character.valueOf(c), glyph);
         }
         return glyph;
-    }
-
-    /** Binds the prepared atlas for world-space glyph quads. */
-    public void bind() {
-        ensureTexture();
-        LegacyGL.bindTexture(texture);
     }
 
     private Rectangle pixelBounds(char c) {
@@ -278,184 +281,80 @@ public final class TtfFont {
             return;
         }
         texture = TextureUtil.glGenTextures();
-        LegacyGL.bindTexture(texture);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR_MIPMAP_LINEAR);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL11.GL_CLAMP);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL11.GL_CLAMP);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL12_MAX_LEVEL, MIP_LEVELS - 1);
-        GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 1);
-        for (int level = 0; level < MIP_LEVELS; level++) {
-            int dimension = atlasSize >> level;
-            GL11.glTexImage2D(GL11.GL_TEXTURE_2D, level, GL11.GL_ALPHA, dimension, dimension, 0,
-                    GL11.GL_ALPHA, GL11.GL_UNSIGNED_BYTE, BufferUtils.createByteBuffer(dimension * dimension));
-        }
-        GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 4);
+        // RenderPearl owns the atlas now; allocate the full RGBA level and upload glyphs as
+        // sub-images. Mip levels are intentionally not used: the GUI draws at <= 2x the atlas
+        // scale, where linear minification is already stable and Vulkan stays on one level.
+        ByteBuffer empty = BufferUtils.createByteBuffer(atlasSize * atlasSize * 4);
+        LegacyTextures.upload(texture, 0, atlasSize, atlasSize, GL11.GL_RGBA, empty);
     }
-
-    private static final int GL12_MAX_LEVEL = 0x813D;
 
     private void upload(BufferedImage image, int x, int y, int width, int height) {
         ensureTexture();
-
         int[] pixels = ((DataBufferInt) image.getRaster().getDataBuffer()).getData();
-        byte[] alpha = new byte[pixels.length];
-        for (int i = 0; i < pixels.length; i++) {
-            alpha[i] = (byte) (pixels[i] >>> 24);
+        ByteBuffer rgba = BufferUtils.createByteBuffer(width * height * 4);
+        for (int pixel : pixels) {
+            rgba.put((byte) 0xFF);
+            rgba.put((byte) 0xFF);
+            rgba.put((byte) 0xFF);
+            rgba.put((byte) (pixel >>> 24));
         }
-
-        LegacyGL.bindTexture(texture);
-        GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 1);
-        int w = width;
-        int h = height;
-        for (int level = 0; level < MIP_LEVELS; level++) {
-            uploadLevel(level, x >> level, y >> level, w, h, alpha);
-            if (level == MIP_LEVELS - 1) {
-                break;
-            }
-            int nextW = Math.max(1, w >> 1);
-            int nextH = Math.max(1, h >> 1);
-            alpha = downsample(alpha, w, h, nextW, nextH);
-            w = nextW;
-            h = nextH;
-        }
-        GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 4);
+        rgba.flip();
+        LegacyTextures.uploadSub(texture, 0, x, y, width, height, GL11.GL_RGBA, rgba);
     }
 
-    private void uploadLevel(int level, int x, int y, int width, int height, byte[] data) {
-        ByteBuffer buffer = BufferUtils.createByteBuffer(width * height);
-        buffer.put(data, 0, width * height).flip();
-        GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, level, x, y, width, height,
-                GL11.GL_ALPHA, GL11.GL_UNSIGNED_BYTE, buffer);
+    /** The RenderPearl atlas view/sampler used by the glyph renderer. */
+    public net.minecraft.resources.Identifier atlasIdentifier() {
+        ensureTexture();
+        LegacyTextures.LegacyTexture atlas = LegacyTextures.get(texture);
+        return atlas == null ? null : atlas.identifier();
     }
 
-    private static byte[] downsample(byte[] source, int width, int height, int targetWidth, int targetHeight) {
-        byte[] result = new byte[targetWidth * targetHeight];
-        for (int y = 0; y < targetHeight; y++) {
-            int s0 = Math.min(y * 2, height - 1);
-            int s1 = Math.min(y * 2 + 1, height - 1);
-            for (int x = 0; x < targetWidth; x++) {
-                int c0 = Math.min(x * 2, width - 1);
-                int c1 = Math.min(x * 2 + 1, width - 1);
-                int sum = (source[s0 * width + c0] & 0xFF)
-                        + (source[s0 * width + c1] & 0xFF)
-                        + (source[s1 * width + c0] & 0xFF)
-                        + (source[s1 * width + c1] & 0xFF);
-                result[y * targetWidth + x] = (byte) (sum >> 2);
-            }
-        }
-        return result;
+    public GpuTextureView atlasView() {
+        ensureTexture();
+        LegacyTextures.LegacyTexture atlas = LegacyTextures.get(texture);
+        return atlas == null ? null : atlas.getTextureView();
     }
 
-    /** Draws a string at the current matrix origin (baseline at {@code 7 * scale}). */
+    public GpuSampler atlasSampler() {
+        ensureTexture();
+        LegacyTextures.LegacyTexture atlas = LegacyTextures.get(texture);
+        return atlas == null ? null : atlas.getSampler();
+    }
+
+    /** Draws a string at the current UI origin (baseline at seven font pixels). */
     public void draw(String text, int color) {
         if (text == null || text.isEmpty() || color >>> 24 == 0) {
             return;
         }
-        try {
-            for (int i = 0; i < text.length(); i++) {
-                glyph(text.charAt(i));
-            }
-            if (texture == -1) {
-                return;
-            }
-            // Toggle through LegacyGL so a cap left behind by raw glEnable/glDisable calls
-            // cannot leave the glyphs untextured (which draws solid blocks instead of letters).
-            LegacyGL.disableTexture2D();
-            LegacyGL.enableTexture2D();
-            LegacyGL.bindTexture(texture);
-            GL11.glColor4f((color >> 16 & 0xFF) / 255.0F, (color >> 8 & 0xFF) / 255.0F,
-                    (color & 0xFF) / 255.0F, (color >>> 24) / 255.0F);
-            GL11.glBegin(GL11.GL_QUADS);
-            float caret = 0.0F;
-            for (int i = 0; i < text.length(); i++) {
-                Glyph glyph = glyph(text.charAt(i));
-                if (!glyph.isEmpty()) {
-                    float x0 = caret + glyph.bearingX;
-                    float y0 = PADDING - 1 + glyph.bearingY;
-                    float x1 = x0 + glyph.width;
-                    float y1 = y0 + glyph.height;
-                    GL11.glTexCoord2f(glyph.u0, glyph.v0);
-                    GL11.glVertex2f(x0, y0);
-                    GL11.glTexCoord2f(glyph.u0, glyph.v1);
-                    GL11.glVertex2f(x0, y1);
-                    GL11.glTexCoord2f(glyph.u1, glyph.v1);
-                    GL11.glVertex2f(x1, y1);
-                    GL11.glTexCoord2f(glyph.u1, glyph.v0);
-                    GL11.glVertex2f(x1, y0);
-                }
-                caret += glyph.advance;
-            }
-            GL11.glEnd();
-            GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
-            LegacyGL.resetColor();
-        } catch (Throwable t) {
-            System.err.println("[onyx] font draw failed: " + t);
-        }
-    }
-
-    /** Draws one GUI-font glyph against an explicit baseline, with Onyx's italic shear. */
-    public void drawGlyph(char c, float x, float baseline, float factor, int color, boolean italic) {
-        Glyph glyph = glyph(c);
-        if (glyph.isEmpty() || texture == -1) {
+        UI ui = UI.current();
+        if (ui == null) {
             return;
         }
-        LegacyGL.disableTexture2D();
-        LegacyGL.enableTexture2D();
-        LegacyGL.bindTexture(texture);
-        LegacyGL.color((color >> 16 & 255) / 255.0F, (color >> 8 & 255) / 255.0F,
-                (color & 255) / 255.0F, (color >>> 24) / 255.0F);
-        float x0 = x + glyph.bearingX * factor;
-        float y0 = baseline + glyph.bearingY * factor;
-        float x1 = x0 + glyph.width * factor;
-        float y1 = y0 + glyph.height * factor;
-        float topShear = italic ? (baseline - y0) * 0.2F : 0.0F;
-        float bottomShear = italic ? (baseline - y1) * 0.2F : 0.0F;
-        GL11.glBegin(GL11.GL_QUADS);
-        GL11.glTexCoord2f(glyph.u0, glyph.v0);
-        GL11.glVertex2f(x0 + topShear, y0);
-        GL11.glTexCoord2f(glyph.u0, glyph.v1);
-        GL11.glVertex2f(x0 + bottomShear, y1);
-        GL11.glTexCoord2f(glyph.u1, glyph.v1);
-        GL11.glVertex2f(x1 + bottomShear, y1);
-        GL11.glTexCoord2f(glyph.u1, glyph.v0);
-        GL11.glVertex2f(x1 + topShear, y0);
-        GL11.glEnd();
-        // Leave the ambient colour neutral: callers mix glyphs with quads of their own, and a
-        // leftover glyph colour is exactly how untinted shapes end up dark.
-        LegacyGL.resetColor();
+        float caret = 0.0F;
+        for (int i = 0; i < text.length(); i++) {
+            Glyph glyph = glyph(text.charAt(i));
+            if (!glyph.isEmpty()) {
+                ui.addGlyph(this, glyph, caret, 7.0F, 1.0F, color, false);
+            }
+            caret += glyph.advance;
+        }
     }
 
-    private static Shader digitBlurShader;
-
-    /** Gaussian coverage for the island's numeric animation, using this face's existing atlas. */
-    public void drawBlurredDigit(char digit, int color, float sigma) {
-        Glyph g = glyph(digit);
-        if (g.isEmpty() || texture == -1 || color >>> 24 == 0) return;
-        if (digitBlurShader == null) digitBlurShader = Shader.load("onyx_digit_blur", "onyx_image");
-        if (!digitBlurShader.valid() || sigma <= .03F) { draw(String.valueOf(digit), color); return; }
-        int program = GL11.glGetInteger(0x8B8D);
-        xyz.daikirai.compat.gl.LegacyGL.setActiveTexture(xyz.daikirai.compat.gl.OpenGlHelper.defaultTexUnit);
-        LegacyGL.disableTexture2D(); LegacyGL.enableTexture2D(); LegacyGL.bindTexture(texture);
-        float unit = 1 / (scale * atlasSize), pad = sigma * 3;
-        float x0 = g.bearingX - pad, y0 = PADDING - 1 + g.bearingY - pad;
-        float x1 = g.bearingX + g.width + pad, y1 = PADDING - 1 + g.bearingY + g.height + pad;
-        try {
-            digitBlurShader.use(); digitBlurShader.uniform1i("uTexture", 0);
-            digitBlurShader.uniform2f("uSigma", sigma * unit, sigma * unit);
-            digitBlurShader.uniform4f("uBounds", g.u0, g.v0, g.u1, g.v1);
-            GL11.glColor4f((color >> 16 & 255) / 255F, (color >> 8 & 255) / 255F,
-                    (color & 255) / 255F, (color >>> 24) / 255F);
-            GL11.glBegin(GL11.GL_QUADS);
-            GL11.glTexCoord2f(g.u0-pad*unit, g.v0-pad*unit); GL11.glVertex2f(x0,y0);
-            GL11.glTexCoord2f(g.u0-pad*unit, g.v1+pad*unit); GL11.glVertex2f(x0,y1);
-            GL11.glTexCoord2f(g.u1+pad*unit, g.v1+pad*unit); GL11.glVertex2f(x1,y1);
-            GL11.glTexCoord2f(g.u1+pad*unit, g.v0-pad*unit); GL11.glVertex2f(x1,y0);
-            GL11.glEnd();
-        } finally {
-            xyz.daikirai.compat.gl.OpenGlHelper.glUseProgram(program);
-            GL11.glColor4f(1,1,1,1); LegacyGL.resetColor();
+    /** Adds one glyph against an explicit baseline, with Onyx's italic shear. */
+    public void drawGlyph(char c, float x, float baseline, float factor, int color, boolean italic) {
+        UI ui = UI.current();
+        if (ui == null) {
+            return;
         }
+        Glyph glyph = glyph(c);
+        if (!glyph.isEmpty()) {
+            ui.addGlyph(this, glyph, x, baseline, factor, color, italic);
+        }
+    }
+
+    /** Digit draw for the island's numeric animation; uses the alpha atlas without blur. */
+    public void drawBlurredDigit(char digit, int color, float sigma) {
+        draw(String.valueOf(digit), color);
     }
 
     /** A single atlas entry. */

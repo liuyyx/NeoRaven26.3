@@ -36,7 +36,7 @@ public class HudEditor extends NeoRavenScreen {
         if (ClickGuiModule.darkBackground.isToggled()) {
             drawRect(0, 0, this.width, this.height, -1089466352);
         }
-        if (ClickGuiModule.backgroundBlur.getInput() > 0.0) {
+        if (ClickGuiModule.backgroundBlur.getInput() > 0.0 && Blur.supported()) {
             Blur.get().startStencil();
             xyz.daikirai.compat.Render2DQueue.rect(0, 0, RenderUtils.scaledWidth, RenderUtils.scaledHeight, -1);
             Blur.get().render(2, ClickGuiModule.blurStrength);

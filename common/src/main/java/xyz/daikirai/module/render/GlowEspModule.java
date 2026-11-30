@@ -46,8 +46,16 @@ public final class GlowEspModule extends Module {
     @SubscribeEvent
     public void render(RenderWorldLastEvent event) {
         if (mc.level == null || mc.player == null || !OpenGlHelper.isFramebufferEnabled()
-                || !OpenGlHelper.shadersSupported
                 || (!players.isToggled() && !mobs.isToggled() && !Render3D.showSelf(renderSelf))) return;
+        if (!OpenGlHelper.shadersSupported) {
+            int rgb = color.color();
+            for (Entity entity : mc.level.entitiesForRendering()) {
+                if (entity instanceof LivingEntity && accepts(entity)) {
+                    Render3D.entityBox(entity, 2, rgb, event.partialTicks);
+                }
+            }
+            return;
+        }
         if (halo == null) halo = Shader.load("onyx_entity_glow", "onyx_jump_glass");
         if (!halo.valid()) return;
         int rgb = color.color();

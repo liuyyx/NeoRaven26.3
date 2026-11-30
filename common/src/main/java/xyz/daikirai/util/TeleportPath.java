@@ -199,14 +199,11 @@ public final class TeleportPath {
             search:
             for (int i = 0; i < loops; ++i) {
                 ArrayList<Node> list = this.open;
-                int size = list.size();
                 list.sort(ORDER);
-                int n = 0;
-                if (size == 0) break;
-                for (int j = 0; j < size; ++j) {
-                    Node node = list.get(j);
-                    if (++n > perLoop) continue;
-                    list.remove(node);
+                if (list.isEmpty()) break;
+                int processed = 0;
+                while (!list.isEmpty() && processed++ < perLoop) {
+                    Node node = list.remove(0);
                     this.closed.add(node);
                     Point at = node.point;
                     for (Point d : NEIGHBOURS) {

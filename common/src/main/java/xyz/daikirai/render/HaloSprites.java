@@ -2,10 +2,7 @@ package xyz.daikirai.render;
 
 import xyz.daikirai.compat.gl.LegacyTextures;
 
-import net.minecraft.client.Minecraft;
 import xyz.daikirai.compat.gl.LegacyGL;
-import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.resources.Identifier;
 import xyz.daikirai.compat.gl.GL11;
 
 import javax.imageio.ImageIO;
@@ -76,10 +73,7 @@ public final class HaloSprites {
             if (image == null) {
                 return 0;
             }
-            DynamicTexture texture = xyz.daikirai.compat.gl.LegacyTextures.dynamic(image);
-            Minecraft.getInstance().getTextureManager().register(
-                    Identifier.fromNamespaceAndPath("clickgui", "halo/" + resource.substring(ROOT.length())), texture);
-            int id = texture.hashCode();
+            int id = LegacyTextures.image(image);
             LegacyGL.bindTexture(id);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);

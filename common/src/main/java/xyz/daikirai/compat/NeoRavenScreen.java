@@ -151,6 +151,9 @@ public abstract class NeoRavenScreen extends Screen {
         onGuiClosed();
         super.removed();
         if (neoraven$target != null) {
+            if (LuminRenderSystem.getActiveTarget() == neoraven$target) {
+                LuminRenderSystem.setActiveTarget(null);
+            }
             neoraven$target.close();
             neoraven$target = null;
         }

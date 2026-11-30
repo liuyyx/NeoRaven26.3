@@ -30,7 +30,10 @@ abstract class MixinLevelRenderer {
             PoseStack pose = new PoseStack();
             pose.mulPose(camera.viewRotationMatrix);
             float partialTicks = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
-            NeoRaven.EVENT_BUS.post(new RenderWorldLastEvent(partialTicks, pose));
+            try (xyz.daikirai.render.WorldOverlayScope ignored =
+                         xyz.daikirai.render.WorldOverlayScope.begin(camera.projectionMatrix, camera.viewRotationMatrix)) {
+                NeoRaven.EVENT_BUS.post(new RenderWorldLastEvent(partialTicks, pose));
+            }
         }
     }
 

@@ -208,6 +208,24 @@ public final class CameraModule extends Module {
      * exactly "move the lens back by this many blocks": the world behind it keeps its own transform,
      * so every world-space overlay (ESP, tracers, the hand) moves with it.</p>
      */
+    /** Updates the trailing offset and returns it for the 26.3 Camera, or null when inactive. */
+    public static float[] trailOffset(float partialTicks) {
+        CameraModule module = instance;
+        if (module == null || !module.isEnabled() || smoothing == null
+                || xyz.daikirai.compat.LegacyCamera.thirdPersonView(mc.options) == 0) {
+            return null;
+        }
+        Entity view = mc.getCameraEntity();
+        if (view == null) {
+            return null;
+        }
+        module.updateTrail(view, partialTicks);
+        if (module.trailOffsetX == 0.0F && module.trailOffsetY == 0.0F && module.trailOffsetZ == 0.0F) {
+            return null;
+        }
+        return new float[]{module.trailOffsetX, module.trailOffsetY, module.trailOffsetZ};
+    }
+
     public static void applyTrail(float partialTicks) {
         CameraModule module = instance;
         if (module == null || !module.isEnabled() || smoothing == null) {

@@ -104,7 +104,7 @@ public class ClickGui extends NeoRavenScreen implements VisualPreview.Owner {
             bg = 0x101010 | alpha << 24;
             drawRect(0, 0, this.width, this.height, bg);
         }
-        if (ClickGuiModule.backgroundBlur.getInput() > 0.0) {
+        if (ClickGuiModule.backgroundBlur.getInput() > 0.0 && Blur.supported()) {
             Blur.get().startStencil();
             xyz.daikirai.compat.Render2DQueue.rect(0, 0, RenderUtils.scaledWidth, RenderUtils.scaledHeight, -1);
             Blur.get().render(2, ClickGuiModule.blurStrength * ((float) alpha / 191.0f));

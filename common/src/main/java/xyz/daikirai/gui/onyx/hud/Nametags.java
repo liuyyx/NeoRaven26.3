@@ -1,23 +1,23 @@
 package xyz.daikirai.gui.onyx.hud;
 
 import xyz.daikirai.compat.LegacyTeams;
-import xyz.daikirai.compat.LegacyRender;
 
+import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import xyz.daikirai.compat.ScaledResolution;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import xyz.daikirai.compat.gl.LegacyGL;
 import xyz.daikirai.compat.RenderHelper;
-import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.world.scores.Team;
 import xyz.daikirai.compat.AxisAlignedBB;
-import org.lwjgl.BufferUtils;
-import xyz.daikirai.compat.gl.GL11;
-import xyz.daikirai.compat.glu.GLU;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+import org.joml.Vector4f;
 import xyz.daikirai.client.Chat;
 import xyz.daikirai.client.RenderDispatcher;
 import xyz.daikirai.gui.onyx.material.Material;
@@ -32,8 +32,6 @@ import xyz.daikirai.module.render.NametagsModule;
 import xyz.daikirai.util.Render3D;
 import xyz.daikirai.util.RenderUtils;
 
-import java.nio.FloatBuffer;
-import java.nio.IntBuffer;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -66,12 +64,13 @@ public final class Nametags {
     private static final int WARN = 0xFFE8C547;
     private static final int BAD = 0xFFE05B5B;
 
-    private static final FloatBuffer MODELVIEW = BufferUtils.createFloatBuffer(16);
-    private static final FloatBuffer PROJECTION = BufferUtils.createFloatBuffer(16);
-    private static final IntBuffer VIEWPORT = BufferUtils.createIntBuffer(16);
-    private static final FloatBuffer SCREEN = BufferUtils.createFloatBuffer(3);
+    private static final Matrix4f VIEW_PROJECTION = new Matrix4f();
+    private static final Vector3f FORWARD = new Vector3f();
+    private static final Vector4f CLIP = new Vector4f();
+    private static final boolean Z_ZERO_TO_ONE =
+            RenderSystem.getDevice().getDeviceInfo().isZZeroToOne();
 
-    /** Camera position for the frame, taken from the modelview matrix by {@link #beginCamera}. */
+    /** Camera position captured once per frame for viewer-relative projection. */
     private static final double[] CAMERA = new double[3];
 
     private final UI ui = new UI();
@@ -324,31 +323,16 @@ public final class Nametags {
      * plates are skipped rather than drawn against the 2D overlay matrices.
      */
     private static boolean beginCamera(float partialTicks) {
-        if (!Render3D.setupCamera(partialTicks)) {
+        Camera camera = Minecraft.getInstance().gameRenderer.mainCamera();
+        if (camera == null || !camera.isInitialized()) {
             return false;
         }
-        MODELVIEW.clear();
-        PROJECTION.clear();
-        VIEWPORT.clear();
-        GL11.glGetFloat(2982, MODELVIEW);
-        GL11.glGetFloat(2983, PROJECTION);
-        GL11.glGetInteger(2978, VIEWPORT);
-        MODELVIEW.rewind();
-        PROJECTION.rewind();
-        VIEWPORT.rewind();
-
-        // The world matrix is built for viewer-relative coordinates: the entity and chunk renderers
-        // subtract EntityRenderDispatcher.viewerPos themselves, which is also why the matrix carries the
-        // -eyeHeight offset the first person camera needs. Anything projected against it therefore
-        // has to be handed over as "world position minus viewerPos" and nothing else - the eye
-        // height and the third person camera distance are already inside the matrix. Adding them
-        // here (as the first port did, with viewerPos + eyeHeight) is what left every plate a block
-        // and a half below the head.
-        EntityRenderDispatcher manager = Minecraft.getInstance().getEntityRenderDispatcher();
-        CAMERA[0] = xyz.daikirai.compat.LegacyRender.viewX(manager);
-        CAMERA[1] = xyz.daikirai.compat.LegacyRender.viewY(manager);
-        CAMERA[2] = xyz.daikirai.compat.LegacyRender.viewZ(manager);
-
+        camera.getViewRotationProjectionMatrix(VIEW_PROJECTION);
+        net.minecraft.world.phys.Vec3 position = camera.position();
+        CAMERA[0] = position.x;
+        CAMERA[1] = position.y;
+        CAMERA[2] = position.z;
+        FORWARD.set(camera.forwardVector());
         Render3D.setupOverlay();
         return true;
     }
@@ -380,7 +364,6 @@ public final class Nametags {
             return null;
         }
 
-        float factor = resolution.getScaleFactor();
         float left = Float.MAX_VALUE;
         float right = -Float.MAX_VALUE;
         float top = Float.MAX_VALUE;
@@ -390,18 +373,21 @@ public final class Nametags {
             double x = (corner & 1) == 0 ? minX : maxX;
             double y = (corner & 2) == 0 ? minY : maxY;
             double z = (corner & 4) == 0 ? minZ : maxZ;
-            SCREEN.clear();
-            if (!GLU.gluProject((float) (x - CAMERA[0]), (float) (y - CAMERA[1]), (float) (z - CAMERA[2]),
-                    MODELVIEW, PROJECTION, VIEWPORT, SCREEN)) {
+            CLIP.set((float) (x - CAMERA[0]), (float) (y - CAMERA[1]), (float) (z - CAMERA[2]), 1.0F);
+            VIEW_PROJECTION.transform(CLIP);
+            if (CLIP.w <= 1.0E-6F) {
                 continue;
             }
-            float depth = SCREEN.get(2);
+            float nx = CLIP.x / CLIP.w;
+            float ny = CLIP.y / CLIP.w;
+            float nz = CLIP.z / CLIP.w;
+            float depth = Z_ZERO_TO_ONE ? nz : nz * 0.5F + 0.5F;
             if (depth < 0.0F || depth > 1.0F) {
                 continue;
             }
             any = true;
-            float sx = SCREEN.get(0) / factor;
-            float sy = (VIEWPORT.get(3) - SCREEN.get(1)) / factor;
+            float sx = (nx * 0.5F + 0.5F) * resolution.getScaledWidth();
+            float sy = (1.0F - (ny * 0.5F + 0.5F)) * resolution.getScaledHeight();
             left = Math.min(left, sx);
             right = Math.max(right, sx);
             top = Math.min(top, sy);
@@ -422,7 +408,7 @@ public final class Nametags {
         double rx = x - CAMERA[0];
         double ry = y - CAMERA[1];
         double rz = z - CAMERA[2];
-        return MODELVIEW.get(2) * rx + MODELVIEW.get(6) * ry + MODELVIEW.get(10) * rz + MODELVIEW.get(14);
+        return -(FORWARD.x * rx + FORWARD.y * ry + FORWARD.z * rz);
     }
 
     // ------------------------------------------------------------------ //

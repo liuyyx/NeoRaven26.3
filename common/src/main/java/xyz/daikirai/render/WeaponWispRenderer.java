@@ -87,7 +87,7 @@ public final class WeaponWispRenderer {
         return home;
     }
     public void drawWorld(WispMotion motion,float partial,long now,double life,double size,int rgb,float alpha,boolean crossBody){
-        if(motion.points[0]==null||alpha<=0)return;
+        if(!OpenGlHelper.isOpenGlBackend()||motion.points[0]==null||alpha<=0)return;
         @SuppressWarnings("unchecked") List<Sample>[] trails=(List<Sample>[])new List<?>[3];
         for(int i=0;i<3;i++){trails[i]=new ArrayList<Sample>(motion.trails[i]);trails[i].add(new Sample(motion.points[i],now));}
         try(State state=new State(crossBody)){
@@ -98,7 +98,7 @@ public final class WeaponWispRenderer {
         return handValid&&worldValid?size*.28*Math.abs(handProjection.m00()/worldProjection.m00()):size;
     }
     public void drawHand(WispMotion motion,long now,double life,double size,int rgb,float alpha){
-        if(!handValid||!worldValid||motion.points[0]==null||alpha<=0)return;
+        if(!OpenGlHelper.isOpenGlBackend()||!handValid||!worldValid||motion.points[0]==null||alpha<=0)return;
         Matrix4f inverse=new Matrix4f(handProjection).invert();
         if(inverse==null)return;
         Matrix4f worldToHand=new Matrix4f(worldProjection).mul(worldModel);worldToHand=new Matrix4f(inverse).mul(worldToHand);

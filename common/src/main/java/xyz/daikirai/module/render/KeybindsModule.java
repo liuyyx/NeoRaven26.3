@@ -82,7 +82,7 @@ public final class KeybindsModule extends Module {
                 if (event.phase != TickEvent.Phase.END || instance == null) {
                     return;
                 }
-                if (!Overlay.canRender()) {
+                if (!Overlay.canRender() || WatermarkModule.tablistHeld()) {
                     return;
                 }
                 ClickGuiModule.sync();

@@ -2,18 +2,23 @@ package xyz.daikirai.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.Window;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonInfo;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.options.OptionsScreen;
+import xyz.daikirai.gui.onyx.menu.MenuStyleSwitch;
+import xyz.daikirai.gui.onyx.menu.SettingsStyle;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import xyz.daikirai.NeoRaven;
 import xyz.daikirai.compat.GuiScreenEvent;
 import xyz.daikirai.compat.MouseButtons;
@@ -47,10 +52,30 @@ abstract class MixinMouseHandler {
         Window window = minecraft.getWindow();
         double x = getScaledXPos(window);
         double y = getScaledYPos(window);
+        if (pressed && button == 0) {
+            boolean consumed = screen instanceof TitleScreen
+                    && MenuStyleSwitch.clickOverVanilla(screen, (int) x, (int) y, button);
+            consumed |= screen instanceof OptionsScreen
+                    && SettingsStyle.clickOverVanilla(screen, (int) x, (int) y, button);
+            if (consumed) {
+                return;
+            }
+        }
         if (!NeoRaven.EVENT_BUS.post(new GuiScreenEvent.MouseInputEvent.Pre(screen, button, pressed, x, y)).isCanceled()) {
             original.call(handle, info, action);
             NeoRaven.EVENT_BUS.post(new GuiScreenEvent.MouseInputEvent.Post(screen, button, pressed, x, y));
         }
+    }
+
+    @Inject(method = "onMove", at = @At("TAIL"))
+    private void neoraven$mouseMoved(long handle, double x, double y, double dx, double dy, CallbackInfo ci) {
+        Screen screen = minecraft.gui.screen();
+        if (NeoRaven.mc == null || screen == null) {
+            return;
+        }
+        Window window = minecraft.getWindow();
+        NeoRaven.EVENT_BUS.post(new GuiScreenEvent.MouseInputEvent.Pre(screen, -1, false,
+                getScaledXPos(window), getScaledYPos(window)));
     }
 
     @WrapMethod(method = "onScroll")
@@ -74,20 +99,6 @@ abstract class MixinMouseHandler {
         if (!NeoRaven.EVENT_BUS.post(new GuiScreenEvent.MouseInputEvent.Pre(screen, -1, false, x, y, wheel)).isCanceled()) {
             original.call(handle, horizontal, vertical);
             NeoRaven.EVENT_BUS.post(new GuiScreenEvent.MouseInputEvent.Post(screen, -1, false, x, y, wheel));
-        }
-    }
-
-    @WrapOperation(method = "handleAccumulatedMovement", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/screens/Screen;mouseMoved(DD)V"))
-    private void neoraven$onGuiMouseMoved(Screen screen, double x, double y, Operation<Void> original) {
-        if (NeoRaven.mc == null) {
-            original.call(screen, x, y);
-            return;
-        }
-        var event = NeoRaven.EVENT_BUS.post(new GuiScreenEvent.MouseInputEvent.Pre(screen, -1, false, x, y));
-        if (!event.isCanceled()) {
-            original.call(screen, x, y);
-            NeoRaven.EVENT_BUS.post(new GuiScreenEvent.MouseInputEvent.Post(screen, -1, false, x, y));
         }
     }
 

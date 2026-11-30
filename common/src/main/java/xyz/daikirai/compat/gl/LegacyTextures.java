@@ -36,6 +36,25 @@ public final class LegacyTextures {
     }
 
     public static net.minecraft.client.renderer.texture.DynamicTexture dynamic(java.awt.image.BufferedImage image) {
+        String name = "neoraven-dynamic-" + NEXT.getAndIncrement();
+        return new net.minecraft.client.renderer.texture.DynamicTexture(() -> name, toNativeImage(image));
+    }
+
+    /** Registers a BufferedImage as a texture that legacy integer-handle draw paths can resolve. */
+    public static int image(java.awt.image.BufferedImage image) {
+        int id = NEXT.getAndIncrement();
+        LegacyTexture texture = new LegacyTexture(id, image.getWidth(), image.getHeight());
+        TEXTURES.put(id, texture);
+        com.mojang.blaze3d.platform.NativeImage nativeImage = toNativeImage(image);
+        try {
+            texture.upload(nativeImage);
+        } finally {
+            nativeImage.close();
+        }
+        return id;
+    }
+
+    private static com.mojang.blaze3d.platform.NativeImage toNativeImage(java.awt.image.BufferedImage image) {
         com.mojang.blaze3d.platform.NativeImage nativeImage =
                 new com.mojang.blaze3d.platform.NativeImage(image.getWidth(), image.getHeight(), true);
         for (int y = 0; y < image.getHeight(); y++) {
@@ -43,8 +62,7 @@ public final class LegacyTextures {
                 nativeImage.setPixel(x, y, image.getRGB(x, y));
             }
         }
-        String name = "neoraven-dynamic-" + NEXT.getAndIncrement();
-        return new net.minecraft.client.renderer.texture.DynamicTexture(() -> name, nativeImage);
+        return nativeImage;
     }
 
     public static int create() {
@@ -120,6 +138,10 @@ public final class LegacyTextures {
             FilterMode filter = linear ? FilterMode.LINEAR : FilterMode.NEAREST;
             AddressMode address = repeat ? AddressMode.REPEAT : AddressMode.CLAMP_TO_EDGE;
             return RenderSystem.getDevice().createSampler(address, address, filter, filter, 1, OptionalDouble.empty());
+        }
+
+        public Identifier identifier() {
+            return identifier;
         }
 
         void setFilter(boolean linear, boolean repeat) {
@@ -198,9 +220,6 @@ public final class LegacyTextures {
             return out;
         }
 
-        public Identifier identifier() {
-            return identifier;
-        }
 
         public int handle() {
             return handle;

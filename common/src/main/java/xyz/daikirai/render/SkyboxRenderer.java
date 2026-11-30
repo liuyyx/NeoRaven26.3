@@ -5,32 +5,29 @@ import xyz.daikirai.compat.gl.LegacyGL;
 import xyz.daikirai.compat.gl.OpenGlHelper;
 import xyz.daikirai.compat.TextureUtil;
 import xyz.daikirai.compat.LegacyFramebuffer;
+import com.mojang.blaze3d.systems.RenderSystem;
 import org.lwjgl.BufferUtils;
 import xyz.daikirai.compat.gl.GL11;
 import xyz.daikirai.gui.onyx.render.Shader;
+import xyz.daikirai.graphics.LuminRenderPipelines;
+import xyz.daikirai.graphics.LuminRenderSystem;
+import xyz.daikirai.graphics.immediate.LuminImmediateRenderer;
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import xyz.daikirai.module.render.SkyboxModule;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+import org.joml.Vector4f;
 
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 
 /**
- * Custom sky dome, ported from OpenOnyx's {@code render.Util6}.
+ * Custom sky renderer ported from OpenOnyx's {@code render.Util6}.
  *
- * <p>Onyx drops a triangle dome of radius 16 around the camera and paints it with the
- * {@code onyx_sky} shader, keyed on the vertex direction so the pattern is world locked, then lets
- * {@code LevelRenderer.renderSky} return early. This port does the same from a mixin at the head of
- * that method.</p>
- *
- * <p>Two things differ from the original, both for correctness on 1.8.9:</p>
- * <ul>
- *   <li>The camera translation is stripped from the modelview instead of inheriting it. At the
- *       head of {@code renderSky} the matrix already holds the camera transform, so a dome centred
- *       on the origin would sit at the world origin rather than around the camera; zeroing the
- *       translation keeps the rotation (the pattern stays world locked) and makes the dome
- *       follow the camera.</li>
- *   <li>Every GL and FBO entry point is wrapped so a driver that refuses the shader or the
- *       offscreen target disables the module instead of breaking the frame.</li>
- * </ul>
+ * <p>26.3 draws the sky through {@link net.minecraft.client.renderer.SkyRenderer}. The primary path
+ * here submits a fullscreen procedural pass through RenderPearl, so it works on Vulkan and OpenGL
+ * alike; the cloud renderer is skipped while that pass is active. The legacy GL dome remains only
+ * as a fallback for older drivers where the custom pipeline cannot be compiled.</p>
  */
 public final class SkyboxRenderer {
 
@@ -45,7 +42,10 @@ public final class SkyboxRenderer {
     private static Shader skyShader;
     private static Shader blitShader;
     private static boolean unavailable;
+    private static boolean pearlUnavailable;
+    private static LuminRenderSystem.LuminRenderTarget skyTarget;
     private static int dome = -1;
+    private static final Matrix4f IDENTITY = new Matrix4f();
     private static final long START = System.nanoTime();
 
     private static int framebuffer = -1;
@@ -57,6 +57,8 @@ public final class SkyboxRenderer {
 
     /** Frames the custom sky was actually drawn in (exposed for automated checks). */
     private static int frames;
+    /** True after this frame's custom sky was submitted, so vanilla clouds can be skipped. */
+    private static boolean activeFrame;
 
     private SkyboxRenderer() {
     }
@@ -70,7 +72,11 @@ public final class SkyboxRenderer {
     }
 
     public static boolean available() {
-        return skyShader != null && skyShader.valid() && !unavailable;
+        return !pearlUnavailable || (skyShader != null && skyShader.valid() && !unavailable);
+    }
+
+    public static boolean active() {
+        return activeFrame;
     }
 
     private static float elapsed() {
@@ -83,11 +89,9 @@ public final class SkyboxRenderer {
      * @return {@code true} when the vanilla sky must be skipped
      */
     public static boolean render(float partialTicks) {
+        activeFrame = false;
         SkyboxModule module = SkyboxModule.instance;
         if (module == null || module.isEnabled() == false) {
-            return false;
-        }
-        if (unavailable) {
             return false;
         }
         Minecraft mc = Minecraft.getInstance();
@@ -96,6 +100,19 @@ public final class SkyboxRenderer {
         }
         // The Nether draws no sky of its own, so there is nothing to replace there.
         if (xyz.daikirai.compat.LegacyWorld.dimensionId(mc.level) == -1) {
+            return false;
+        }
+        if (renderPearl(module)) {
+            frames++;
+            activeFrame = true;
+            return true;
+        }
+        // The legacy fallback below still uses GL calls. Vulkan has no GL context, so leave the
+        // vanilla sky in place instead of touching function pointers that are not bound.
+        if (LuminRenderSystem.IS_VULKAN_BACKEND) {
+            return false;
+        }
+        if (unavailable) {
             return false;
         }
         if (skyShader == null) {
@@ -116,6 +133,7 @@ public final class SkyboxRenderer {
                 drawDome(module);
             }
             frames++;
+            activeFrame = true;
             return true;
         } catch (Throwable t) {
             unavailable = true;
@@ -123,6 +141,90 @@ public final class SkyboxRenderer {
             System.err.println("[onyx] skybox unavailable: " + t);
             return false;
         }
+    }
+
+    // ------------------------------------------------------------------ //
+    // RenderPearl fullscreen path
+    // ------------------------------------------------------------------ //
+
+    /**
+     * Draws the sky as a fullscreen procedural pass. This is the 26.3 path: it works on both
+     * Vulkan and OpenGL and does not depend on a current GL context. The legacy dome below stays
+     * as a fallback for drivers where the custom pipeline cannot be compiled.
+     */
+    private static boolean renderPearl(SkyboxModule module) {
+        if (pearlUnavailable) {
+            return false;
+        }
+        try {
+            if (LuminRenderSystem.resolveColorView() == null) {
+                return false;
+            }
+            // Compile before cancelling the vanilla sky; otherwise a bad shader would leave the
+            // frame with no sky at all.
+            RenderSystem.getCompiledPipeline(LuminRenderPipelines.SKYBOX);
+            int color = module.color();
+            float r = (color >> 16 & 0xFF) / 255.0F;
+            float g = (color >> 8 & 0xFF) / 255.0F;
+            float b = (color & 0xFF) / 255.0F;
+            float intensity = Math.min(1.0F, module.intensity() * 100.0F);
+            float scale = Math.max(0.0F, Math.min(1.0F, module.scale() / 20.0F));
+            float strikeChance = Math.max(0.0F, Math.min(1.0F, module.strikeChance()));
+            float strikeGlow = Math.max(0.0F, Math.min(1.0F, module.strikeGlow() / 3.0F));
+            float octaves = Math.max(0.0F, Math.min(1.0F, module.octaves() / 6.0F));
+            // LuminImmediateRenderer converts ARGB to the ABGR vertex byte order, so the shader's
+            // Color.r/g/b/a end up as the original B/G/R/A bytes respectively.
+            int packed = (Math.round(octaves * 255.0F) << 24)
+                    | (Math.round(strikeGlow * 255.0F) << 16)
+                    | (Math.round(strikeChance * 255.0F) << 8)
+                    | Math.round(scale * 255.0F);
+            float packedPreset = module.preset() + module.strikeInterval() * 0.01F;
+            LuminRenderSystem.LuminRenderTarget previous = LuminRenderSystem.getActiveTarget();
+            float resolution = module.resolution();
+            RenderTarget main = Minecraft.getInstance().gameRenderer.mainRenderTarget();
+            if (main == null || main.width <= 0 || main.height <= 0 || !main.hasDepth()) {
+                return false;
+            }
+            int width = Math.max(1, Math.round(main.width * resolution));
+            int height = Math.max(1, Math.round(main.height * resolution));
+            if (skyTarget == null) {
+                skyTarget = LuminRenderSystem.LuminRenderTarget.create("skybox", width, height);
+            } else {
+                skyTarget.resize(width, height);
+            }
+            LuminRenderSystem.setActiveTarget(skyTarget);
+            skyTarget.clear();
+            drawFullscreenSky(r, g, b, intensity, packed, packedPreset, module);
+            LuminRenderSystem.setActiveTarget(previous);
+            LuminImmediateRenderer.PosTexColorQuads blit = LuminImmediateRenderer.beginPosTexColorQuads(
+                    LuminRenderPipelines.SKYBOX_BLIT, skyTarget.getIdentifier());
+            blit.vertex(IDENTITY, -1.0F, -1.0F, 0.0F, 0.0F, 1.0F, 0xFFFFFFFF);
+            blit.vertex(IDENTITY, 1.0F, -1.0F, 0.0F, 1.0F, 1.0F, 0xFFFFFFFF);
+            blit.vertex(IDENTITY, 1.0F, 1.0F, 0.0F, 1.0F, 0.0F, 0xFFFFFFFF);
+            blit.vertex(IDENTITY, -1.0F, 1.0F, 0.0F, 0.0F, 0.0F, 0xFFFFFFFF);
+            blit.end();
+            return true;
+        } catch (Throwable t) {
+            pearlUnavailable = true;
+            System.err.println("[onyx] RenderPearl skybox unavailable: " + t);
+            return false;
+        }
+    }
+
+    private static void drawFullscreenSky(float r, float g, float b, float intensity,
+                                          int packed, float packedPreset, SkyboxModule module) {
+        LuminImmediateRenderer.PosColorQuads quads = LuminImmediateRenderer.beginPosColorQuads(
+                LuminRenderPipelines.SKYBOX,
+                pass -> pass.setUniform("DynamicTransforms", LuminRenderSystem.writeTransform(
+                        RenderSystem.getModelViewMatrixCopy(),
+                        new Vector4f(r, g, b, intensity),
+                        new Vector3f(elapsed(), packedPreset, module.animationSpeed()),
+                        IDENTITY)));
+        quads.vertex(IDENTITY, -1.0F, -1.0F, 0.0F, packed);
+        quads.vertex(IDENTITY, 1.0F, -1.0F, 0.0F, packed);
+        quads.vertex(IDENTITY, 1.0F, 1.0F, 0.0F, packed);
+        quads.vertex(IDENTITY, -1.0F, 1.0F, 0.0F, packed);
+        quads.end();
     }
 
     // ------------------------------------------------------------------ //

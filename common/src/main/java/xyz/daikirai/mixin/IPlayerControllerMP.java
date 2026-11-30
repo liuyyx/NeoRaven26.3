@@ -6,6 +6,7 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 
 @Mixin(MultiPlayerGameMode.class)
 public interface IPlayerControllerMP {
-    @Invoker("syncCurrentPlayItem")
+    /** 1.8's {@code syncCurrentPlayItem}; 26.3 keeps the same state in the carried-item sync. */
+    @Invoker("ensureHasSentCarriedItem")
     void invokeSyncCurrentPlayItem();
 }

@@ -16,6 +16,10 @@ public class Shader {
     }
 
     public Shader(String fragment, String vertex) {
+        if (!xyz.daikirai.compat.gl.OpenGlHelper.isOpenGlBackend()) {
+            this.program = -1;
+            return;
+        }
         int f = GL20.glCreateShader(35632);
         int v = GL20.glCreateShader(35633);
         GL20.glShaderSource(f, fragment);
@@ -40,14 +44,17 @@ public class Shader {
     }
 
     public void use() {
+        if (this.program <= 0 || !xyz.daikirai.compat.gl.OpenGlHelper.isOpenGlBackend()) return;
         GL20.glUseProgram(this.program);
     }
 
     public void stop() {
+        if (!xyz.daikirai.compat.gl.OpenGlHelper.isOpenGlBackend()) return;
         GL20.glUseProgram(0);
     }
 
     public void uniformf(String name, float... v) {
+        if (this.program <= 0 || !xyz.daikirai.compat.gl.OpenGlHelper.isOpenGlBackend()) return;
         int loc = GL20.glGetUniformLocation(this.program, name);
         switch (v.length) {
             case 1: GL20.glUniform1f(loc, v[0]); break;
@@ -58,6 +65,7 @@ public class Shader {
     }
 
     public void uniformi(String name, int v) {
+        if (this.program <= 0 || !xyz.daikirai.compat.gl.OpenGlHelper.isOpenGlBackend()) return;
         GL20.glUniform1i(GL20.glGetUniformLocation(this.program, name), v);
     }
 }

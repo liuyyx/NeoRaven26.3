@@ -292,13 +292,17 @@ public final class Typeface {
                 }
                 String part = text.substring(i, j);
                 float relative = primary.size() / run.size();
-                xyz.daikirai.compat.gl.LegacyGL.pushMatrix();
-                xyz.daikirai.compat.gl.LegacyGL.translate(x, 0.0F, 0.0F);
+                UI ui = UI.current();
+                if (ui == null) {
+                    return;
+                }
+                ui.push();
+                ui.translate(x, 0.0F);
                 if (relative != 1.0F) {
-                    xyz.daikirai.compat.gl.LegacyGL.scale(relative, relative, 1.0F);
+                    ui.scale(relative, 0.0F, 0.0F);
                 }
                 run.draw(part, color);
-                xyz.daikirai.compat.gl.LegacyGL.popMatrix();
+                ui.pop();
                 x += run.width(part) * relative;
                 i = j;
             }
